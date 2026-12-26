@@ -3,6 +3,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 from cogs.post_cog import _auto_decorate, can_post_to_forum
@@ -610,10 +611,16 @@ class ArticlePanelView(discord.ui.View):
 # ─────────────────────────────────────────────
 
 class ForumArticleCog(commands.Cog):
+    admin_article = admin_subgroup("article", "記事投稿パネル（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         panels = await db_manager.get_article_panels()
         for panel in panels:
             view = ArticlePanelView(category_id=panel.get("category_id"))
@@ -632,15 +639,13 @@ class ForumArticleCog(commands.Cog):
         if threads:
             logger.info(f"forum_article: スレッドコントロール {len(threads)} 件のViewを再登録")
 
-    # ── /setup_article_panel ─────────────────────
+    # ── /admin article panel ─────────────────────
 
-    @app_commands.command(
-        name="setup_article_panel",
+    @admin_article.command(
+        name="panel",
         description="記事投稿ボタンのパネルをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(category="フォーラムを絞り込むカテゴリー（省略時は全フォーラムを表示）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_article_panel(
         self,
         interaction: discord.Interaction,
@@ -676,15 +681,13 @@ class ForumArticleCog(commands.Cog):
             f"channel={interaction.channel_id} category={category_id}"
         )
 
-    # ── /remove_article_panel ────────────────────
+    # ── /admin article remove_panel ────────────────────
 
-    @app_commands.command(
-        name="remove_article_panel",
+    @admin_article.command(
+        name="remove_panel",
         description="記事投稿パネルを削除します（管理者用）",
     )
     @app_commands.describe(message_id="削除するパネルのメッセージID")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def remove_article_panel(
         self,
         interaction: discord.Interaction,

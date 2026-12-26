@@ -2,6 +2,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 from database import db_manager
 
 logger = logging.getLogger("TensokuMatchBot")
@@ -205,15 +206,20 @@ class PizzaPanelView(discord.ui.View):
 
 
 class PizzaCog(commands.Cog):
+    pizza_group = app_commands.Group(name="pizza", description="ピザメニュー", guild_only=True)
+    admin_pizza = admin_subgroup("pizza", "ピザメニューのパネル設置（管理者用）")
+
     def __init__(self, bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(PizzaPanelView())
 
-    @app_commands.command(name="pizza_panel", description="ピザメニューのボタンパネルをこのチャンネルに設置します（管理者用）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_pizza.command(name="panel", description="ピザメニューのボタンパネルをこのチャンネルに設置します（管理者用）")
     async def pizza_panel(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="🍕 ピザメニュー",
@@ -226,7 +232,7 @@ class PizzaCog(commands.Cog):
         await interaction.response.send_message(embed=embed, view=PizzaPanelView())
         logger.info(f"pizza_panel: channel={interaction.channel_id} by user={interaction.user.id}")
 
-    @app_commands.command(name="pizza_add", description="ピザをリストに登録します")
+    @pizza_group.command(name="add", description="ピザをリストに登録します")
     @app_commands.describe(
         name="ピザの名前",
         description="ピザの説明・感想（任意）",
@@ -249,18 +255,18 @@ class PizzaCog(commands.Cog):
         await interaction.response.defer()
         await do_pizza_add(interaction, name, description or "", rating)
 
-    @app_commands.command(name="pizza_random", description="登録済みのピザをランダムに1つ紹介します")
+    @pizza_group.command(name="random", description="登録済みのピザをランダムに1つ紹介します")
     async def pizza_random(self, interaction: discord.Interaction):
         await interaction.response.defer()
         await do_pizza_random(interaction)
 
-    @app_commands.command(name="pizza_list", description="登録済みのピザ一覧を表示します")
+    @pizza_group.command(name="list", description="登録済みのピザ一覧を表示します")
     async def pizza_list(self, interaction: discord.Interaction):
         await interaction.response.defer()
         await do_pizza_list(interaction)
 
-    @app_commands.command(name="pizza_delete", description="ピザをリストから削除します（登録者または管理者のみ）")
-    @app_commands.describe(pizza_id="削除するピザのID（/pizza_list で確認）")
+    @pizza_group.command(name="delete", description="ピザをリストから削除します（登録者または管理者のみ）")
+    @app_commands.describe(pizza_id="削除するピザのID（/pizza list で確認）")
     async def pizza_delete(self, interaction: discord.Interaction, pizza_id: int):
         await interaction.response.defer(ephemeral=True)
         await do_pizza_delete(interaction, pizza_id)

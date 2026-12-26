@@ -5,6 +5,7 @@ import random
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 from database import db_manager
 
 logger = logging.getLogger("TensokuMatchBot")
@@ -123,7 +124,7 @@ def _build_register_confirmation_embed(
 ) -> discord.Embed:
     embed = discord.Embed(
         title="✅ 陣取りゲーム プロフィールを登録しました",
-        description="内容を変更したい場合は、再度 `/territory_register` または登録パネルのボタンから実行してください。",
+        description="内容を変更したい場合は、再度 `/territory register` または登録パネルのボタンから実行してください。",
         color=discord.Color.from_rgb(46, 204, 113),
     )
     embed.add_field(name="強さ", value=STRENGTH_LABELS.get(strength, str(strength)), inline=True)
@@ -509,7 +510,7 @@ class TerritoryInfoPanelView(discord.ui.View):
         embed = await self.cog._build_current_teams_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。管理者に `/territory_draw` の実施を依頼してください。",
+                "まだチーム分けが行われていません。管理者に `/admin territory draw` の実施を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -648,7 +649,7 @@ class TerritoryBattlePanelView(discord.ui.View):
         embed = await self.cog._build_score_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。管理者に `/territory_draw` の実施を依頼してください。",
+                "まだチーム分けが行われていません。管理者に `/admin territory draw` の実施を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -661,7 +662,7 @@ class TerritoryBattlePanelView(discord.ui.View):
         embed = await self.cog._build_grid_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだ陣地マップが初期化されていません。管理者に `/territory_draw` の実施を依頼してください。",
+                "まだ陣地マップが初期化されていません。管理者に `/admin territory draw` の実施を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -671,11 +672,18 @@ class TerritoryBattlePanelView(discord.ui.View):
 class TerritoryCog(commands.Cog):
     """陣取りゲーム用のプロフィール登録・チーム分け・対戦報告・陣地マップ機能"""
 
+    territory_group = app_commands.Group(name="territory", description="陣取りゲーム", guild_only=True)
+    admin_territory = admin_subgroup("territory", "陣取りゲームの運営（管理者用）")
+
     def __init__(self, bot):
         self.bot = bot
         self._report_lock = asyncio.Lock()
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(TerritoryRegisterPanelView(self))
         self.bot.add_view(TerritoryInfoPanelView(self))
         self.bot.add_view(TerritoryBattlePanelView(self))
@@ -893,8 +901,8 @@ class TerritoryCog(commands.Cog):
 
     # ── プロフィール登録 ──────────────────────────────────────────
 
-    @app_commands.command(
-        name="territory_register",
+    @territory_group.command(
+        name="register",
         description="陣取りゲーム用のプロフィールを登録・更新します"
     )
     @app_commands.describe(
@@ -947,13 +955,11 @@ class TerritoryCog(commands.Cog):
         await interaction.response.send_message(embed=embed, ephemeral=True)
         await self._grant_participant_role(interaction.user)
 
-    @app_commands.command(
-        name="setup_territory_register_panel",
+    @admin_territory.command(
+        name="register_panel",
         description="陣取りゲームのプロフィール登録ボタンをこのチャンネルに設置します（管理者用）"
     )
     @app_commands.describe(channel="設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_territory_register_panel(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -977,13 +983,11 @@ class TerritoryCog(commands.Cog):
 
     # ── 情報パネル（プロフィール確認・一覧・チーム分け） ────────────
 
-    @app_commands.command(
-        name="setup_territory_info_panel",
+    @admin_territory.command(
+        name="info_panel",
         description="陣取りゲームの情報確認パネル（プロフィール・登録者一覧・チーム分け・ルール説明）をこのチャンネルに設置します（管理者用）"
     )
     @app_commands.describe(channel="設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_territory_info_panel(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -1028,8 +1032,8 @@ class TerritoryCog(commands.Cog):
         embed.add_field(name="一言", value=profile["comment"] or "なし", inline=False)
         return embed
 
-    @app_commands.command(
-        name="territory_profile",
+    @territory_group.command(
+        name="profile",
         description="陣取りゲームのプロフィールを確認します"
     )
     @app_commands.describe(user="確認したいユーザー（省略時は自分）")
@@ -1069,8 +1073,8 @@ class TerritoryCog(commands.Cog):
                 )
         return embed
 
-    @app_commands.command(
-        name="territory_list",
+    @territory_group.command(
+        name="list",
         description="陣取りゲームに登録済みの全プロフィールを一覧表示します"
     )
     async def territory_list(self, interaction: discord.Interaction):
@@ -1084,13 +1088,13 @@ class TerritoryCog(commands.Cog):
 
     # ── チーム抽選 ────────────────────────────────────────────────
 
-    @app_commands.command(
-        name="territory_draw",
+    @admin_territory.command(
+        name="draw",
         description="陣取りゲームのチーム分け抽選を行います（管理者用）"
     )
     @app_commands.describe(
         team_count="チーム数",
-        role="参加者を示すロール（省略時は `/territory_register` で自動付与される参加者ロールを使用）",
+        role="参加者を示すロール（省略時は `/territory register` で自動付与される参加者ロールを使用）",
         category="チームチャンネルを作成するカテゴリ（省略時は前回指定したカテゴリ、なければカテゴリなし）",
         captain1="大将に指定するメンバー（省略時は上級者からランダム選出。足りなければ次に強い人から）",
         captain2="大将に指定するメンバー（省略時は上級者からランダム選出。足りなければ次に強い人から）",
@@ -1104,8 +1108,6 @@ class TerritoryCog(commands.Cog):
             app_commands.Choice(name="4チーム", value=4),
         ]
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def territory_draw(
         self,
         interaction: discord.Interaction,
@@ -1129,7 +1131,7 @@ class TerritoryCog(commands.Cog):
         if target_role is None:
             await interaction.response.send_message(
                 "❌ 参加者ロールが見つかりません。`role` を指定するか、参加者に先に "
-                "`/territory_register` を実行してもらってください。",
+                "`/territory register` を実行してもらってください。",
                 ephemeral=True,
             )
             return
@@ -1289,15 +1291,15 @@ class TerritoryCog(commands.Cog):
 
         return _build_teams_embed(teams, channel_map, voice_map)
 
-    @app_commands.command(
-        name="territory_teams",
+    @territory_group.command(
+        name="teams",
         description="陣取りゲームの現在のチーム分け結果を表示します"
     )
     async def territory_teams(self, interaction: discord.Interaction):
         embed = await self._build_current_teams_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。管理者に `/territory_draw` の実行を依頼してください。",
+                "まだチーム分けが行われていません。管理者に `/admin territory draw` の実行を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -1398,11 +1400,10 @@ class TerritoryCog(commands.Cog):
         )
         return embed
 
-    @app_commands.command(
-        name="territory_rules",
+    @territory_group.command(
+        name="rules",
         description="陣取りゲームのルール説明を表示します（自分だけに表示）"
     )
-    @app_commands.guild_only()
     async def territory_rules(self, interaction: discord.Interaction):
         embed = await self._build_rules_embed(interaction.guild_id)
         await interaction.response.send_message(embed=embed, ephemeral=True)
@@ -1488,15 +1489,15 @@ class TerritoryCog(commands.Cog):
         view.message = msg
         return view
 
-    @app_commands.command(
-        name="territory_map",
+    @territory_group.command(
+        name="map",
         description="陣取りゲームの現在の陣地マップを表示します"
     )
     async def territory_map(self, interaction: discord.Interaction):
         embed = await self._build_grid_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだ陣地マップが初期化されていません。管理者に `/territory_draw` の実施を依頼してください。",
+                "まだ陣地マップが初期化されていません。管理者に `/admin territory draw` の実施を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -1570,7 +1571,7 @@ class TerritoryCog(commands.Cog):
         if reporter_team is None or opponent_team is None:
             return {
                 "ok": False,
-                "error": "❌ 両者ともチーム分け済みである必要があります。`/territory_draw` の実施後に対戦してください。",
+                "error": "❌ 両者ともチーム分け済みである必要があります。`/admin territory draw` の実施後に対戦してください。",
             }
 
         if reporter_team["team_index"] == opponent_team["team_index"]:
@@ -1659,7 +1660,7 @@ class TerritoryCog(commands.Cog):
             inline=False,
         )
         embed.set_footer(
-            text=f"報告者: {reporter.display_name} | 間違えた場合は /territory_match_delete で削除できます"
+            text=f"報告者: {reporter.display_name} | 間違えた場合は /territory match_delete で削除できます"
         )
 
         logger.info(
@@ -1692,7 +1693,7 @@ class TerritoryCog(commands.Cog):
         if total_rounds is None:
             await interaction.followup.send(
                 f"🔁 第{current_round}周、全員が出場完了しました。\n"
-                "続けて周回するなら `/territory_new_round`、大会を締めるなら `/territory_end` を管理者に実行してもらってください。"
+                "続けて周回するなら `/admin territory new_round`、大会を締めるなら `/admin territory end` を管理者に実行してもらってください。"
             )
         elif current_round < total_rounds:
             new_round = await db_manager.increment_territory_round(guild_id)
@@ -1724,8 +1725,8 @@ class TerritoryCog(commands.Cog):
             f"territory_round_finished: guild={guild_id} round={current_round} total_rounds={total_rounds}"
         )
 
-    @app_commands.command(
-        name="territory_report",
+    @territory_group.command(
+        name="report",
         description="陣取りゲームの1対1対戦結果を登録します"
     )
     @app_commands.describe(
@@ -1757,32 +1758,30 @@ class TerritoryCog(commands.Cog):
         )
         await self._check_round_finished(interaction, guild_id, expansion_view)
 
-    @app_commands.command(
-        name="territory_score",
+    @territory_group.command(
+        name="score",
         description="陣取りゲームの現在の戦況（陣地のマス数・侵略度・出場状況）を表示します"
     )
     async def territory_score(self, interaction: discord.Interaction):
         embed = await self._build_score_embed(interaction.guild_id)
         if embed is None:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。管理者に `/territory_draw` の実施を依頼してください。",
+                "まだチーム分けが行われていません。管理者に `/admin territory draw` の実施を依頼してください。",
                 ephemeral=True,
             )
             return
         await interaction.response.send_message(embed=embed)
 
-    @app_commands.command(
-        name="territory_new_round",
+    @admin_territory.command(
+        name="new_round",
         description="陣取りゲームの周回を進め、全員を再出場可能にします（管理者用）"
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def territory_new_round(self, interaction: discord.Interaction):
         guild_id = interaction.guild_id
         teams = await db_manager.get_territory_teams(guild_id)
         if not teams:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。`/territory_draw` を先に実行してください。",
+                "まだチーム分けが行われていません。`/admin territory draw` を先に実行してください。",
                 ephemeral=True,
             )
             return
@@ -1821,21 +1820,19 @@ class TerritoryCog(commands.Cog):
         map_embed = await self._build_grid_embed(guild_id)
         if map_embed is not None:
             embed.add_field(name="最終マップ", value=map_embed.description, inline=False)
-        embed.set_footer(text="お片付けを行う場合は /territory_cleanup を実行してください。")
+        embed.set_footer(text="お片付けを行う場合は /admin territory cleanup を実行してください。")
         return embed
 
-    @app_commands.command(
-        name="territory_end",
+    @admin_territory.command(
+        name="end",
         description="陣取りゲームの大会終了を宣言し、最終結果を発表します（管理者用）"
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def territory_end(self, interaction: discord.Interaction):
         guild_id = interaction.guild_id
         rows = await db_manager.get_territory_teams(guild_id)
         if not rows:
             await interaction.response.send_message(
-                "まだチーム分けが行われていません。`/territory_draw` を先に実行してください。",
+                "まだチーム分けが行われていません。`/admin territory draw` を先に実行してください。",
                 ephemeral=True,
             )
             return
@@ -1888,8 +1885,8 @@ class TerritoryCog(commands.Cog):
             f"restored={restored} skipped={skipped}"
         )
 
-    @app_commands.command(
-        name="territory_match_delete",
+    @territory_group.command(
+        name="match_delete",
         description="間違えて登録した陣取りゲームの対戦結果をID指定で削除します"
     )
     @app_commands.describe(match_id="削除する対戦のID")
@@ -1898,13 +1895,11 @@ class TerritoryCog(commands.Cog):
 
     # ── 対戦パネル（報告・戦況・削除・マップ） ────────────────────
 
-    @app_commands.command(
-        name="setup_territory_battle_panel",
+    @admin_territory.command(
+        name="battle_panel",
         description="陣取りゲームの対戦パネル（結果報告・戦況・削除・マップ）をこのチャンネルに設置します（管理者用）"
     )
     @app_commands.describe(channel="設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_territory_battle_panel(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -1933,13 +1928,11 @@ class TerritoryCog(commands.Cog):
 
     # ── 一括セットアップ ──────────────────────────────────────────
 
-    @app_commands.command(
-        name="territory_setup",
+    @admin_territory.command(
+        name="setup",
         description="陣取りゲームの初期セットアップ（ロール・チャンネル・全パネル）を一括で行います（管理者用）"
     )
     @app_commands.describe(category="使用するカテゴリ（省略時は新規作成）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def territory_setup(
         self, interaction: discord.Interaction, category: discord.CategoryChannel = None
     ):
@@ -2064,7 +2057,7 @@ class TerritoryCog(commands.Cog):
             summary.add_field(name="参加者VC", value=participant_voice_channel.mention, inline=True)
         summary.add_field(name="参加者ロール", value=role.mention, inline=True)
         summary.set_footer(
-            text="チーム分け(/territory_draw)を実行すると、チームごとのロール・チャンネル・VCも自動作成されます。"
+            text="チーム分け(/admin territory draw)を実行すると、チームごとのロール・チャンネル・VCも自動作成されます。"
         )
 
         await interaction.followup.send(embed=summary, ephemeral=True)
@@ -2188,12 +2181,10 @@ class TerritoryCog(commands.Cog):
         )
         return embed
 
-    @app_commands.command(
-        name="territory_cleanup",
+    @admin_territory.command(
+        name="cleanup",
         description="陣取りゲーム終了後のお片付け（チームロール・チャンネル削除+データリセット）を行います（管理者用）"
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def territory_cleanup(self, interaction: discord.Interaction):
         guild = interaction.guild
         team_role_rows = await db_manager.get_territory_team_roles(interaction.guild_id)

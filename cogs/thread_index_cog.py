@@ -5,6 +5,7 @@ import re
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 
@@ -68,8 +69,16 @@ def _build_thread_index_embed(channel: discord.TextChannel) -> discord.Embed:
 
 
 class ThreadIndexCog(commands.Cog):
+    admin_thread_index = admin_subgroup("thread_index", "スレッド一覧ボード（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+
+    async def cog_load(self):
+        attach_admin_subgroups(self)
+
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -120,18 +129,16 @@ class ThreadIndexCog(commands.Cog):
         if thread.parent_id is not None:
             await self._sync_channel(thread.parent_id)
 
-    # ── /setup_thread_index ────────────────────────
+    # ── /admin thread_index setup ────────────────────────
 
-    @app_commands.command(
-        name="setup_thread_index",
+    @admin_thread_index.command(
+        name="setup",
         description="指定チャンネルのアクティブなスレッド一覧を自動更新するボードを設置します（管理者用）",
     )
     @app_commands.describe(
         channel="スレッドを追跡する対象チャンネル（省略時はこのチャンネル）",
         board_channel="一覧を表示するチャンネル（省略時は追跡対象と同じチャンネル）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_thread_index(
         self,
         interaction: discord.Interaction,
@@ -179,15 +186,13 @@ class ThreadIndexCog(commands.Cog):
             f"board_channel={target.id} message={board_msg.id}"
         )
 
-    # ── /remove_thread_index ───────────────────────
+    # ── /admin thread_index remove ───────────────────────
 
-    @app_commands.command(
-        name="remove_thread_index",
+    @admin_thread_index.command(
+        name="remove",
         description="スレッド一覧ボードを削除します（管理者用）",
     )
     @app_commands.describe(channel="追跡を解除するチャンネル（省略時はこのチャンネル）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def remove_thread_index(
         self,
         interaction: discord.Interaction,

@@ -7,6 +7,7 @@ from typing import Optional
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 import database.db_manager as db
 
@@ -458,7 +459,7 @@ class SurveyEditModal(discord.ui.Modal, title="アンケートを編集"):
             await interaction.response.send_message(
                 "❌ すでに回答がある状態では質問数を変更できません。\n"
                 "（既存の回答と質問がずれてしまうため）質問の文言だけ編集するか、"
-                "`/close_survey` で締め切って新しく `/survey` を作成してください。",
+                "`/survey close` で締め切って新しく `/survey create` を作成してください。",
                 ephemeral=True,
             )
             return
@@ -687,7 +688,7 @@ class PollEditModal(discord.ui.Modal, title="投票アンケートを編集"):
             await interaction.response.send_message(
                 "❌ すでに投票がある状態では選択肢の数を変更できません。\n"
                 "（既存の投票とのずれが生じるため）選択肢の文言だけ編集するか、"
-                "`/close_poll` で締め切って新しく `/poll` を作成してください。",
+                "`/poll close` で締め切って新しく `/poll create` を作成してください。",
                 ephemeral=True,
             )
             return
@@ -826,8 +827,18 @@ def build_voter_names(vote_rows: list, options: list[str], bot: commands.Bot) ->
 # ──────────────────────────────────────────────────────────────
 
 class PollCog(commands.Cog):
+    poll_group = app_commands.Group(name="poll", description="ボタン式の投票アンケート", guild_only=True)
+    survey_group = app_commands.Group(name="survey", description="テキスト回答式のアンケート", guild_only=True)
+    admin_poll = admin_subgroup("poll", "アンケート作成パネルの設置（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
+
+    async def cog_load(self):
+        attach_admin_subgroups(self)
+
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
 
     @commands.Cog.listener()
     async def on_ready(self):
@@ -879,10 +890,10 @@ class PollCog(commands.Cog):
             except Exception as e:
                 logger.warning(f"投票アンケートの自動締め切りに失敗しました (poll_id={poll['poll_id']}): {e}")
 
-    # ── /poll ────────────────────────────────────────────────
+    # ── /poll create ────────────────────────────────────────────────
 
-    @app_commands.command(
-        name="poll",
+    @poll_group.command(
+        name="create",
         description="ボタン式の投票アンケートを作成します",
     )
     @app_commands.describe(
@@ -986,10 +997,10 @@ class PollCog(commands.Cog):
             ephemeral=True,
         )
 
-    # ── /close_poll ──────────────────────────────────────────
+    # ── /poll close ──────────────────────────────────────────
 
-    @app_commands.command(
-        name="close_poll",
+    @poll_group.command(
+        name="close",
         description="投票アンケートを締め切ります（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="締め切る投票メッセージのID")
@@ -1044,10 +1055,10 @@ class PollCog(commands.Cog):
             embed=result_embed,
         )
 
-    # ── /poll_refresh ────────────────────────────────────────
+    # ── /poll refresh ────────────────────────────────────────
 
-    @app_commands.command(
-        name="poll_refresh",
+    @poll_group.command(
+        name="refresh",
         description="投票アンケートの表示を最新の状態に更新します（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="更新する投票メッセージのID")
@@ -1100,10 +1111,10 @@ class PollCog(commands.Cog):
             f"✅ 投票アンケートの表示を更新しました。{status_note}", ephemeral=True
         )
 
-    # ── /edit_poll ───────────────────────────────────────────
+    # ── /poll edit ───────────────────────────────────────────
 
-    @app_commands.command(
-        name="edit_poll",
+    @poll_group.command(
+        name="edit",
         description="投票アンケートの質問・選択肢などを編集します（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="編集する投票メッセージのID")
@@ -1133,10 +1144,10 @@ class PollCog(commands.Cog):
             PollEditModal(poll_id=message_id, poll_row=poll, bot_instance=self.bot)
         )
 
-    # ── /poll_panel ──────────────────────────────────────────
+    # ── /admin poll panel ──────────────────────────────────────────
 
-    @app_commands.command(
-        name="poll_panel",
+    @admin_poll.command(
+        name="panel",
         description="ボタンからアンケートを作成できるパネルを設置します（サーバー管理者のみ）",
     )
     @app_commands.describe(channel="設置するチャンネル（省略時は現在のチャンネル）")
@@ -1166,10 +1177,10 @@ class PollCog(commands.Cog):
             ephemeral=True,
         )
 
-    # ── /survey ──────────────────────────────────────────────
+    # ── /survey create ──────────────────────────────────────────────
 
-    @app_commands.command(
-        name="survey",
+    @survey_group.command(
+        name="create",
         description="テキスト回答式のアンケートを作成します（モーダルで質問を設定）",
     )
     @app_commands.describe(channel="投稿するチャンネル（省略時は現在のチャンネル）")
@@ -1184,10 +1195,10 @@ class PollCog(commands.Cog):
         modal = SurveyCreateModal(target_channel=target_channel, bot_instance=self.bot)
         await interaction.response.send_modal(modal)
 
-    # ── /close_survey ────────────────────────────────────────
+    # ── /survey close ────────────────────────────────────────
 
-    @app_commands.command(
-        name="close_survey",
+    @survey_group.command(
+        name="close",
         description="アンケートフォームを締め切ります（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="締め切るアンケートメッセージのID")
@@ -1235,10 +1246,10 @@ class PollCog(commands.Cog):
             "✅ アンケートを締め切りました。", ephemeral=True
         )
 
-    # ── /edit_survey ─────────────────────────────────────────
+    # ── /survey edit ─────────────────────────────────────────
 
-    @app_commands.command(
-        name="edit_survey",
+    @survey_group.command(
+        name="edit",
         description="アンケートのタイトル・質問を編集します（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="編集するアンケートメッセージのID")
@@ -1268,10 +1279,10 @@ class PollCog(commands.Cog):
             SurveyEditModal(survey_id=message_id, survey_row=survey, bot_instance=self.bot)
         )
 
-    # ── /survey_results ──────────────────────────────────────
+    # ── /survey results ──────────────────────────────────────
 
-    @app_commands.command(
-        name="survey_results",
+    @survey_group.command(
+        name="results",
         description="アンケートの回答結果を確認します（作成者またはサーバー管理者のみ）",
     )
     @app_commands.describe(message_id="結果を確認するアンケートメッセージのID")

@@ -40,22 +40,22 @@
 
 | 機能 | ユーザーの主な操作 | 主なコマンド |
 |---|---|---|
-| 有頂天の塔 | パネルのボタン | `/rating_queue_join` `/rating_stats` |
+| 有頂天の塔 | パネルのボタン | `/rating join` `/rating stats` |
 | 対戦募集（フォーラム） | パネルのボタン | `/recruit_register` |
 | 対戦募集（メッセージ式） | コマンド → ボタン | `/recruit` |
 | 戦績・スタッツ | コマンド | `/report` `/stats` `/leaderboard` |
-| 月間MVP | 毎月1日に自動投稿 | `/mvp` `/mvp_setup` `/mvp_panel` |
-| 天則 HOT TIME | 毎週木曜に自動でお知らせ・パネルのボタンで通知登録 | `/hot_time_result` |
+| 月間MVP | 毎月1日に自動投稿 | `/mvp` `/admin mvp setup` `/admin mvp panel` |
+| 天則 HOT TIME | 毎週木曜に自動でお知らせ・パネルのボタンで通知登録 | `/hot_time` |
 | SOKKUMAN | パネルのボタン | （管理者用のみ） |
-| 陣取り戦 | パネルのボタン | `/territory_register` `/territory_report` ほか |
-| カードBAN10先 | パネル・対戦スレッドのボタン | `/cardban_cards` `/cardban_status` |
-| メインキャラ | パネルのボタン | `/main_char` `/main_char_list` |
+| 陣取り戦 | パネルのボタン | `/territory register` `/territory report` ほか |
+| カードBAN10先 | パネル・対戦スレッドのボタン | `/cardban cards` `/cardban status` |
+| メインキャラ | パネルのボタン | `/main_char set` `/main_char list` |
 | 記事投稿 | パネルのボタン | （管理者用のみ） |
-| 簡易投稿 | コマンド → モーダル | `/post` `/forum_post` `/embed_builder` |
-| 投票・アンケート | ボタン | `/poll` `/survey` |
+| 簡易投稿 | コマンド → モーダル | `/post article` `/post forum` `/post embed` |
+| 投票・アンケート | ボタン | `/poll create` `/survey create` |
 | お便り | パネルのボタン | `/tegami` |
-| イベントカレンダー | パネルのボタン | `/add_event` `/remove_event` |
-| リマインダー | コマンド | `/set_reminder` |
+| イベントカレンダー | パネルのボタン | `/calendar add` `/calendar remove` |
+| リマインダー | コマンド | `/reminder set` |
 
 ---
 
@@ -65,7 +65,7 @@
 
 希望するレート差を決めてキューに入ると、お互いの希望範囲に収まる相手と自動でマッチングします。対戦のたびにレートとランク（[全9段階](#ランク一覧)）が更新され、ランクのロールも自動で付与されます。
 
-**操作パネルのボタン**（`/setup_rating_panel` で設置）
+**操作パネルのボタン**（`/admin rating panel` で設置）
 
 | ボタン | 動作 |
 |---|---|
@@ -87,19 +87,19 @@
 
 | コマンド | 内容 |
 |---|---|
-| `/rating_register` | プロフィールの登録・変更 |
-| `/rating_stats` | スタッツ表示 |
-| `/rating_queue_join` | キューに参加 |
-| `/rating_queue_leave` | キューから離脱 |
-| `/rating_queue_status` | キューの状況表示 |
+| `/rating register` | プロフィールの登録・変更 |
+| `/rating stats` | スタッツ表示 |
+| `/rating join` | キューに参加 |
+| `/rating leave` | キューから離脱 |
+| `/rating status` | キューの状況表示 |
 
-管理者用: `/setup_rating_room`（対戦スレッドの投稿先設定）、`/setup_rating_panel`（操作パネル設置）、`/setup_rating_queue_board`（待機人数を常時表示するボードを設置）、`/setup_rank_roles`（ランクロールの作成と既存メンバーへの付与）
+管理者用: `/admin rating room`（対戦スレッドの投稿先設定）、`/admin rating panel`（操作パネル設置）、`/admin rating queue_board`（待機人数を常時表示するボードを設置）、`/admin rating rank_roles`（ランクロールの作成と既存メンバーへの付与）
 
 ### 対戦募集（フォーラム）
 
 フォーラムチャンネルに募集スレッドを立てる方式です。申し込みから結果報告までスレッド内のボタンで進みます。
 
-**募集パネルのボタン**（`/setup_recruit_panel` で設置）
+**募集パネルのボタン**（`/admin recruit panel` で設置）
 
 | ボタン | 動作 |
 |---|---|
@@ -116,7 +116,7 @@
 
 結果を報告すると、戦績の登録とEloレーティングの計算が自動で行われます。
 
-**コマンド**: `/recruit_register`（フォームの初期値を事前登録）／管理者用 `/setup_recruit_panel` `/remove_recruit_panel`
+**コマンド**: `/recruit_register`（フォームの初期値を事前登録）／管理者用 `/admin recruit panel` `/admin recruit remove_panel`
 
 ### 対戦募集（メッセージ式）
 
@@ -143,7 +143,7 @@
 
 初級者が「対応可能」な上級者に挑む1vs1の企画です。
 
-**パネルのボタン**（`/setup_sokkuman_panel` で設置）
+**パネルのボタン**（`/admin sokkuman panel` で設置）
 
 | ボタン | 動作 |
 |---|---|
@@ -151,9 +151,9 @@
 | ⚔️ 上級者として登録 | 上級者として登録 |
 | 🔄 対応状況を切り替える（上級者用） | いま対戦を受けられるかどうかを切り替え |
 
-上級者の対応状況は、`/setup_sokkuman_status_board` で設置するボードに常時表示されます。
+上級者の対応状況は、`/admin sokkuman status_board` で設置するボードに常時表示されます。
 
-**管理者用**: `/setup_sokkuman`（カテゴリ・ロール・チャンネルの一括作成）、`/setup_sokkuman_panel`、`/setup_sokkuman_status_board`、`/sokkuman_registered_list`（登録者一覧をコピペ用テキストで出力）、`/sokkuman_cleanup`（終了後の片付けとデータリセット）
+**管理者用**: `/admin sokkuman setup`（カテゴリ・ロール・チャンネルの一括作成）、`/admin sokkuman panel`、`/admin sokkuman status_board`、`/admin sokkuman registered_list`（登録者一覧をコピペ用テキストで出力）、`/admin sokkuman cleanup`（終了後の片付けとデータリセット）
 
 ### 陣取り戦
 
@@ -163,14 +163,14 @@
 
 **少人数での開催について**
 
-- 最低人数はチーム数と同じです。2チーム戦は2人から、4チーム戦は4人から開催できます（`/territory_draw` は、登録済みの参加者がチーム数より少ないと実行できません）。
+- 最低人数はチーム数と同じです。2チーム戦は2人から、4チーム戦は4人から開催できます（`/admin territory draw` は、登録済みの参加者がチーム数より少ないと実行できません）。
 - 2人で開催すると、1人ずつ2チームに分かれ、2人とも大将になります。
-- 大将は各チームに1人。上級者が足りない場合は、次に強い人から選ばれます（`/territory_draw` で直接指定することもできます）。
+- 大将は各チームに1人。上級者が足りない場合は、次に強い人から選ばれます（`/admin territory draw` で直接指定することもできます）。
 - 大将の強さは上級者なら5ですが、中級者・初級者が大将になった場合は本人の強さ（2・1）のまま扱います。
 - 2チーム戦で参加者が8人以下のときは、陣地マップが 5×5 に縮小され（通常は 7×7）、上級者の大将の強さが 4 に（通常は 5）、大将撃破ボーナスが +1 に（通常は +2）、下剋上ボーナスが最大 +2 に減ります。
 - チームの人数に差があるときは、人数の少ないチームのメンバーが1周に複数回出場できます（同じ相手とは1周に1回まで）。
 
-**登録パネル**（`/setup_territory_register_panel`）と**情報パネル**（`/setup_territory_info_panel`）
+**登録パネル**（`/admin territory register_panel`）と**情報パネル**（`/admin territory info_panel`）
 
 | ボタン | 動作 |
 |---|---|
@@ -180,7 +180,7 @@
 | 🗂️ チーム分け結果 | 現在のチーム分けを表示 |
 | 📖 ルール説明 | ルールを自分だけに表示（チーム分け後は、その大会の人数・盤面・周回数に合わせた内容） |
 
-**対戦パネル**（`/setup_territory_battle_panel`）
+**対戦パネル**（`/admin territory battle_panel`）
 
 | ボタン | 動作 |
 |---|---|
@@ -193,28 +193,28 @@
 
 | コマンド | 対応するボタン | 役割 |
 |---|---|---|
-| `/territory_register` | 📝 陣取りゲーム プロフィール登録/変更 | プロフィールを登録・更新。登録すると「陣取り参加者」ロールが付く |
-| `/territory_profile` | 👤 自分のプロフィール確認 | 自分のプロフィールを表示 |
-| `/territory_list` | 📋 登録者一覧 | 登録済みの全員を一覧表示 |
-| `/territory_teams` | 🗂️ チーム分け結果 | 現在のチーム分けを表示 |
-| `/territory_rules` | 📖 ルール説明 | ルールを自分だけに表示 |
-| `/territory_report` | ⚔️ 対戦結果を報告 | 1対1の結果を登録。勝ったチームが塗るマスを選ぶ |
-| `/territory_score` | 📊 現在の戦況 | 陣地のマス数・侵略度・出場状況を表示 |
-| `/territory_map` | 🗺️ 陣地マップ | 現在の陣地マップを表示 |
-| `/territory_match_delete` | 🗑️ 対戦結果を削除 | 対戦IDを指定して削除（塗ったマスも元に戻る）。削除できるのは**報告者本人か、Discordの管理者（Administrator）権限を持つ人だけ**。「サーバー管理」権限だけでは、他人の報告は削除できない |
+| `/territory register` | 📝 陣取りゲーム プロフィール登録/変更 | プロフィールを登録・更新。登録すると「陣取り参加者」ロールが付く |
+| `/territory profile` | 👤 自分のプロフィール確認 | 自分のプロフィールを表示 |
+| `/territory list` | 📋 登録者一覧 | 登録済みの全員を一覧表示 |
+| `/territory teams` | 🗂️ チーム分け結果 | 現在のチーム分けを表示 |
+| `/territory rules` | 📖 ルール説明 | ルールを自分だけに表示 |
+| `/territory report` | ⚔️ 対戦結果を報告 | 1対1の結果を登録。勝ったチームが塗るマスを選ぶ |
+| `/territory score` | 📊 現在の戦況 | 陣地のマス数・侵略度・出場状況を表示 |
+| `/territory map` | 🗺️ 陣地マップ | 現在の陣地マップを表示 |
+| `/territory match_delete` | 🗑️ 対戦結果を削除 | 対戦IDを指定して削除（塗ったマスも元に戻る）。削除できるのは**報告者本人か、Discordの管理者（Administrator）権限を持つ人だけ**。「サーバー管理」権限だけでは、他人の報告は削除できない |
 
 **管理者用コマンド（サーバー管理権限が必要）**
 
 | コマンド | 役割 |
 |---|---|
-| `/territory_setup` | 初期セットアップを一括で行う（カテゴリ・参加者ロール・チャンネルの作成と、全パネルの設置） |
-| `/setup_territory_register_panel` | 登録パネルを設置 |
-| `/setup_territory_info_panel` | 情報パネルを設置 |
-| `/setup_territory_battle_panel` | 対戦パネルを設置 |
-| `/territory_draw` | チーム分け抽選。2チームか4チームを選び、大将（最大4人）や周回数 `rounds`（1〜10）も指定できる。「陣取り参加者」ロールを持つ登録者が対象。`rounds` を指定すると、全員の対戦が終わるたびに自動で次の周へ進み、最終周の後に最終結果を自動で発表 |
-| `/territory_new_round` | 周回を進め、全員を再出場可能にする（周回数を指定していない大会で使う） |
-| `/territory_end` | 大会終了と最終結果の発表。陣地のマス数が最も多いチームが優勝、同数なら中央マスを持つチーム、それでも決まらなければ侵略度合計で判定 |
-| `/territory_cleanup` | 終了後の片付け（チームロール・チャンネルの削除とデータリセット） |
+| `/admin territory setup` | 初期セットアップを一括で行う（カテゴリ・参加者ロール・チャンネルの作成と、全パネルの設置） |
+| `/admin territory register_panel` | 登録パネルを設置 |
+| `/admin territory info_panel` | 情報パネルを設置 |
+| `/admin territory battle_panel` | 対戦パネルを設置 |
+| `/admin territory draw` | チーム分け抽選。2チームか4チームを選び、大将（最大4人）や周回数 `rounds`（1〜10）も指定できる。「陣取り参加者」ロールを持つ登録者が対象。`rounds` を指定すると、全員の対戦が終わるたびに自動で次の周へ進み、最終周の後に最終結果を自動で発表 |
+| `/admin territory new_round` | 周回を進め、全員を再出場可能にする（周回数を指定していない大会で使う） |
+| `/admin territory end` | 大会終了と最終結果の発表。陣地のマス数が最も多いチームが優勝、同数なら中央マスを持つチーム、それでも決まらなければ侵略度合計で判定 |
+| `/admin territory cleanup` | 終了後の片付け（チームロール・チャンネルの削除とデータリセット） |
 
 **Botが作るロールとチャンネル**
 
@@ -244,14 +244,14 @@
 - 予告の「🙋 今夜行けます」を押すと、予告に人数と名前が表示されます。押した人は、21:00の開始のお知らせで個別にメンションされます（通知ロールの有無は関係ありません。50人を超えた分はメンションしません）。「取り消す」で取り消せます。受付はその日の24:00までです。
 - 予告と開始のお知らせでは、通知ロールをメンションします。ロールはパネルの「🔔 通知を受け取る」「🔕 通知をやめる」で、各自が付け外しできます。
 - まとめの対象は、21:00〜24:00に報告された確定済みの戦績です。24:00を過ぎてから報告した戦績は含まれません。
-- `/hot_time_result` で、前回の結果（開催中なら途中経過）をいつでも確認できます。
+- `/hot_time` で、前回の結果（開催中なら途中経過）をいつでも確認できます。
 - HOT TIMEの間は、有頂天の塔の操作パネルと待機状況ボードの見出しが「🔥 HOT TIME開催中！」に変わり、色も赤になります。待機列に最初の1人が入ったときの告知にも「🔥 HOT TIME開催中！」が付きます。21:00と24:00に自動で切り替わります。
-  - 操作パネルの切り替えは、この機能を入れた後に `/setup_rating_panel` で設置したパネルだけが対象です。それより前に設置したパネルは、一度設置し直してください（古いパネルは削除して構いません）。
+  - 操作パネルの切り替えは、この機能を入れた後に `/admin rating panel` で設置したパネルだけが対象です。それより前に設置したパネルは、一度設置し直してください（古いパネルは削除して構いません）。
 - 月間MVPに「🔥 HOT TIME対戦数MVP」部門があり、その月のHOT TIME中（木曜21:00〜24:00）に報告された対戦数の上位3名を表彰します。ほかの部門と同じく、同じ相手との対戦は1日5戦までしか数えません。該当者がいない月は、この部門は表示されません。公開API（`/api/public/mvp`）では `hot_time` として返します。
-- `/hot_time_setup` を行うと、イベントカレンダーと公開サイトのカレンダーにも、毎週木曜のHOT TIMEが 🔥 で表示されます。これは毎週の予定として自動で表示するもので、カレンダーの編集・削除の対象にはなりません。`/hot_time_stop` で表示も消えます。
+- `/admin hot_time setup` を行うと、イベントカレンダーと公開サイトのカレンダーにも、毎週木曜のHOT TIMEが 🔥 で表示されます。これは毎週の予定として自動で表示するもので、カレンダーの編集・削除の対象にはなりません。`/admin hot_time stop` で表示も消えます。
 - Botが止まっていて予定の時刻に投稿できなかった場合、予告は21:00まで、開始のお知らせは24:00まで、まとめは金曜12:00までに起動すればその時点で投稿します。
 
-管理者用: `/hot_time_setup`（投稿先チャンネルと通知ロールを設定）、`/hot_time_panel`（通知ロールのパネルを設置）、`/hot_time_post`（予告・開始のお知らせ・結果のまとめを今すぐ投稿。自動投稿とは別に出ます。予告は「今夜行けます」の受付がその日の24:00までのため、木曜にだけ投稿できます）、`/hot_time_stop`（自動投稿を止める）。設定した時点で予定時刻を過ぎているお知らせは、その週は自動では投稿されないので、必要なら `/hot_time_post` で出してください。通知ロールは、Botのロールより下に置いてください。メンションできない設定のロールを使う場合は、Botに「@everyone、@here、全てのロールにメンション」の権限が必要です。
+管理者用: `/admin hot_time setup`（投稿先チャンネルと通知ロールを設定）、`/admin hot_time panel`（通知ロールのパネルを設置）、`/admin hot_time post`（予告・開始のお知らせ・結果のまとめを今すぐ投稿。自動投稿とは別に出ます。予告は「今夜行けます」の受付がその日の24:00までのため、木曜にだけ投稿できます）、`/admin hot_time stop`（自動投稿を止める）。設定した時点で予定時刻を過ぎているお知らせは、その週は自動では投稿されないので、必要なら `/admin hot_time post` で出してください。通知ロールは、Botのロールより下に置いてください。メンションできない設定のロールを使う場合は、Botに「@everyone、@here、全てのロールにメンション」の権限が必要です。
 
 ---
 
@@ -261,10 +261,10 @@
 
 - BANはスペル・スキル・システムカードすべてが対象で、喜怒哀楽すべてのデッキから取り除きます
 - キャラ変更はなし（エントリー時に決めたキャラで最後まで）
-- 初期スキル（各キャラが最初から使える4つのスキル。パチュリーは5つ）をBANされたら、デッキから抜くだけでなくコマンドでも使用禁止（同じ枠の別スキルのカードで入れ替えた後なら、その別スキルは使ってOK）。誤って使ったら（空振りも含む）本人が申告し、1・2回目は相手の地上A連を無防備で最後まで受ける、3回目はその1戦を反則負け（2ラウンド負け扱い）。回数は1戦ごとに数え、BANされた初期スキルすべてを合計します。BAN選択の画面・BAN状況・`/cardban_cards` では初期スキルに ⚠️ が付きます（一覧は `cardban_cards.py` の `INITIAL_SKILLS`）
-- 先取数・1戦ごとのBAN枚数は `/cardban_config` で変更できます。「銭」のように最初から抜いておくカードは `/cardban_preban` で指定します
+- 初期スキル（各キャラが最初から使える4つのスキル。パチュリーは5つ）をBANされたら、デッキから抜くだけでなくコマンドでも使用禁止（同じ枠の別スキルのカードで入れ替えた後なら、その別スキルは使ってOK）。誤って使ったら（空振りも含む）本人が申告し、1・2回目は相手の地上A連を無防備で最後まで受ける、3回目はその1戦を反則負け（2ラウンド負け扱い）。回数は1戦ごとに数え、BANされた初期スキルすべてを合計します。BAN選択の画面・BAN状況・`/cardban cards` では初期スキルに ⚠️ が付きます（一覧は `cardban_cards.py` の `INITIAL_SKILLS`）
+- 先取数・1戦ごとのBAN枚数は `/admin cardban config` で変更できます。「銭」のように最初から抜いておくカードは `/admin cardban preban` で指定します
 
-**パネルのボタン**（`/setup_cardban_panel` で設置。対戦スレッドはこのチャンネルに作られます）
+**パネルのボタン**（`/admin cardban panel` で設置。対戦スレッドはこのチャンネルに作られます）
 
 | ボタン | 動作 |
 |---|---|
@@ -288,7 +288,7 @@
 
 スレッド先頭のピン留めメッセージに、スコアとBAN済みカードが常に最新の状態で表示されます。
 
-**カード一覧の取り込み**: BANの候補になるカードは `/cardban_import` でJSONかCSVのファイルから取り込みます（毎回全件入れ替え）。`/cardban_export` で現在の一覧（未登録なら全キャラ分の空のひな形）をJSONで受け取れるので、編集して取り込み直せます。CSVの場合は次の形です（区分は `system` / `skill` / `spell`、キャラ名は `/report` などと同じ表記）。
+**カード一覧の取り込み**: BANの候補になるカードは `/admin cardban import` でJSONかCSVのファイルから取り込みます（毎回全件入れ替え）。`/admin cardban export` で現在の一覧（未登録なら全キャラ分の空のひな形）をJSONで受け取れるので、編集して取り込み直せます。CSVの場合は次の形です（区分は `system` / `skill` / `spell`、キャラ名は `/report` などと同じ表記）。
 
 ```csv
 区分,キャラ,カード名,コスト
@@ -297,9 +297,9 @@ skill,博麗霊夢,カード名,
 spell,博麗霊夢,霊符「夢想封印」,2
 ```
 
-`/cardban_cards` でキャラごと（省略時はシステムカード）の登録内容を確認できます。
+`/cardban cards` でキャラごと（省略時はシステムカード）の登録内容を確認できます。
 
-**管理者用**: `/setup_cardban_panel`、`/cardban_import`、`/cardban_export`、`/cardban_preban`（最初から使用不可にするカードの追加・解除）、`/cardban_config`（先取数・BAN枚数。引数なしで現在の設定を表示）
+**管理者用**: `/admin cardban panel`、`/admin cardban import`、`/admin cardban export`、`/admin cardban preban`（最初から使用不可にするカードの追加・解除）、`/admin cardban config`（先取数・BAN枚数。引数なしで現在の設定を表示）
 
 ## 交流・投稿
 
@@ -307,14 +307,14 @@ spell,博麗霊夢,霊符「夢想封印」,2
 
 メインキャラを1人だけ登録できます（いつでも変更可）。サーバー内の使用率をゲージつきで見られ、キャラを選ぶとそのキャラの使用者一覧が自分にだけ表示されます。
 
-- **パネルのボタン**（`/main_char_panel` で設置。管理者用）: 「メインキャラを登録・変更」「分布を見る」
-- **コマンド**: `/main_char`、`/main_char_list`
+- **パネルのボタン**（`/admin main_char panel` で設置。管理者用）: 「メインキャラを登録・変更」「分布を見る」
+- **コマンド**: `/main_char set`、`/main_char list`
 
 ### 記事投稿（フォーラム）
 
 見出し・引用・画像を使った記事風の投稿を、フォーラムチャンネルへ作成します。
 
-**パネルのボタン**（`/setup_article_panel` で設置）: 📝 記事を投稿する（投稿先のフォーラムを選択）
+**パネルのボタン**（`/admin article panel` で設置）: 📝 記事を投稿する（投稿先のフォーラムを選択）
 
 **エディタのボタン**
 
@@ -326,36 +326,36 @@ spell,博麗霊夢,霊符「夢想封印」,2
 
 投稿後のスレッドには **✏️ 記事を編集** と **🗑️ スレッドを削除** のボタンが付きます。
 
-管理者用: `/setup_article_panel` `/remove_article_panel`
+管理者用: `/admin article panel` `/admin article remove_panel`
 
 ### 簡易投稿・Embedビルダー
 
 | コマンド | 内容 |
 |---|---|
-| `/post [color]` | モーダルにタイトル・本文・画像URLを入力して、Embed投稿を作成 |
-| `/forum_post channel [color]` | フォーラムの最初の投稿をモーダルから作成 |
-| `/embed_builder` | ボタンで項目を組み立て、プレビューを見ながら投稿（タイトル・本文、画像、カラー、フィールド追加/削除、投稿、キャンセル） |
-| `/format_help` | Discordの文字装飾チートシートを自分にだけ表示 |
+| `/post article [color]` | モーダルにタイトル・本文・画像URLを入力して、Embed投稿を作成 |
+| `/post forum channel [color]` | フォーラムの最初の投稿をモーダルから作成 |
+| `/post embed` | ボタンで項目を組み立て、プレビューを見ながら投稿（タイトル・本文、画像、カラー、フィールド追加/削除、投稿、キャンセル） |
+| `/post format_help` | Discordの文字装飾チートシートを自分にだけ表示 |
 
 ### 投票・アンケート
 
 | コマンド | 内容 |
 |---|---|
-| `/poll question options [channel]` | ボタン式の複数選択投票。選択肢はカンマ区切りで2〜10個。再度押すと取り消し。結果はバーつきで更新 |
-| `/close_poll message_id` | 投票を締め切る（作成者または管理者） |
-| `/survey [channel]` | 記述式アンケート。モーダルで最大4問を設定し、参加者はボタンから回答（1人1回） |
-| `/close_survey message_id` | アンケートを締め切る（作成者または管理者） |
-| `/survey_results message_id` | 個別回答を確認（自分にだけ表示。作成者または管理者） |
+| `/poll create question options [channel]` | ボタン式の複数選択投票。選択肢はカンマ区切りで2〜10個。再度押すと取り消し。結果はバーつきで更新 |
+| `/poll close message_id` | 投票を締め切る（作成者または管理者） |
+| `/survey create [channel]` | 記述式アンケート。モーダルで最大4問を設定し、参加者はボタンから回答（1人1回） |
+| `/survey close message_id` | アンケートを締め切る（作成者または管理者） |
+| `/survey results message_id` | 個別回答を確認（自分にだけ表示。作成者または管理者） |
 
 ### お便り
 
 サーバー運営に届けるお便りです。**匿名**と**名前を出して送る**の両方に対応しています。
 
-- **パネルのボタン**（`/setup_letter_panel` で設置）: 「📨 匿名で送る」「🙋 名前を出して送る」
+- **パネルのボタン**（`/admin tegami panel` で設置）: 「📨 匿名で送る」「🙋 名前を出して送る」
 - **コマンド**: `/tegami [anonymous: 既定はTrue]`
 - **入力欄**: タイトルと本文
 - 送信先チャンネルは環境変数 `LETTER_ADMIN_CHANNEL_ID` で設定します。
-- **管理者用**: `/tegami_check`（お便りの確認）、`/tegami_reply`（返信の投稿）、`/tegami_hide` `/tegami_unhide`（非表示にする/再表示）
+- **管理者用**: `/admin tegami check`（お便りの確認）、`/admin tegami reply`（返信の投稿）、`/admin tegami hide` `/admin tegami unhide`（非表示にする/再表示）
 
 ---
 
@@ -363,12 +363,12 @@ spell,博麗霊夢,霊符「夢想封印」,2
 
 | 機能 | 内容 |
 |---|---|
-| イベントカレンダー | 月表示のカレンダー。ボタンで前月・今月・翌月を切り替え。パネルの「🟢 オン大会を追加」「🔴 オフ大会を追加」「🗑️ イベントを削除」から、日付・大会名・開始時間・場所・詳細URLを登録・削除できます。コマンド: `/add_event` `/remove_event`。**予定の追加・削除は、サーバー管理権限を持つ人だけ**が行えます（`CALENDAR_EDITOR_ROLE_ID` でロールを追加可）。管理者用: `/calendar_setup` `/setup_event_panel` |
-| イベントリマインダー | スレッド内で `/set_reminder` を使うと、指定した日時に通知します。`/list_reminders` で一覧、`/cancel_reminder` で削除 |
-| スレッド一覧ボード | `/setup_thread_index` で、指定チャンネルのアクティブなスレッド一覧を自動更新するボードを設置。スレッド名の先頭の日付（例: `12/12土 21:00- 〇〇`）を読んで開催日が近い順に並べ、日付のないスレッドは最後に表示します。`/remove_thread_index` で削除 |
+| イベントカレンダー | 月表示のカレンダー。ボタンで前月・今月・翌月を切り替え。パネルの「🟢 オン大会を追加」「🔴 オフ大会を追加」「🗑️ イベントを削除」から、日付・大会名・開始時間・場所・詳細URLを登録・削除できます。コマンド: `/calendar add` `/calendar remove`。**予定の追加・削除は、サーバー管理権限を持つ人だけ**が行えます（`CALENDAR_EDITOR_ROLE_ID` でロールを追加可）。管理者用: `/admin calendar setup` `/admin calendar panel` |
+| イベントリマインダー | スレッド内で `/reminder set` を使うと、指定した日時に通知します。`/reminder list` で一覧、`/reminder cancel` で削除 |
+| スレッド一覧ボード | `/admin thread_index setup` で、指定チャンネルのアクティブなスレッド一覧を自動更新するボードを設置。スレッド名の先頭の日付（例: `12/12土 21:00- 〇〇`）を読んで開催日が近い順に並べ、日付のないスレッドは最後に表示します。`/admin thread_index remove` で削除 |
 | サーバー宣伝 | `/promote` でX（旧Twitter）に投稿するためのボタンを表示。投稿はユーザー自身のXから行われます（`SERVER_INVITE_URL` の設定が必要） |
 | ダイス | `/roll 2d6`、`/roll 1d100` など |
-| ピザメニュー | `/pizza_panel` でパネルを設置。「メニュー追加」「メニュー削除」「メニューを見る」「ピザを焼く」。コマンド: `/pizza_add` `/pizza_random` `/pizza_list` `/pizza_delete` |
+| ピザメニュー | `/admin pizza panel` でパネルを設置。「メニュー追加」「メニュー削除」「メニューを見る」「ピザを焼く」。コマンド: `/pizza add` `/pizza random` `/pizza list` `/pizza delete` |
 
 #### 公開サイト向けAPI
 
@@ -415,19 +415,23 @@ spell,博麗霊夢,霊符「夢想封印」,2
 
 ### スラッシュコマンド（管理者用）
 
+管理者用のコマンドはすべて `/admin` の下に、機能ごとにまとめています（Discordのスラッシュコマンドは1つのBotにつき最上位100個までのため）。`/admin` を使えるのは、既定では「サーバー管理」権限を持つ人です。使える人はサーバー設定の「連携サービス」で `/admin` 単位で変えられますが、サブコマンドごとには分けられません。お便りの送信者確認・返信・非表示（`/admin tegami check` `reply` `hide` `unhide`）は、これまでどおり「管理者」権限を持つ人だけが実行できます。
+
 | 用途 | コマンド |
 |---|---|
-| 有頂天の塔 | `/setup_rating_room` `/setup_rating_panel` `/setup_rating_queue_board` `/setup_rank_roles` |
-| 対戦募集 | `/setup_recruit_panel` `/remove_recruit_panel` |
-| SOKKUMAN | `/setup_sokkuman` `/setup_sokkuman_panel` `/setup_sokkuman_status_board` `/sokkuman_registered_list` `/sokkuman_cleanup` |
-| 陣取り戦 | `/territory_setup` `/setup_territory_register_panel` `/setup_territory_info_panel` `/setup_territory_battle_panel` `/territory_draw` `/territory_new_round` `/territory_end` `/territory_cleanup` |
-| メインキャラ | `/main_char_panel` |
-| 記事投稿 | `/setup_article_panel` `/remove_article_panel` |
-| お便り | `/setup_letter_panel` `/tegami_check` `/tegami_reply` `/tegami_hide` `/tegami_unhide` |
-| カレンダー | `/calendar_setup` `/setup_event_panel` |
-| 天則 HOT TIME | `/hot_time_setup` `/hot_time_panel` `/hot_time_post` `/hot_time_stop` |
-| カードBAN10先 | `/setup_cardban_panel` `/cardban_import` `/cardban_export` `/cardban_preban` `/cardban_config` |
-| その他 | `/setup_thread_index` `/remove_thread_index` `/pizza_panel` |
+| 月間MVP | `/admin mvp setup` `/admin mvp panel` |
+| 投票・アンケート | `/admin poll panel` |
+| 有頂天の塔 | `/admin rating room` `/admin rating panel` `/admin rating queue_board` `/admin rating rank_roles` |
+| 対戦募集 | `/admin recruit panel` `/admin recruit remove_panel` |
+| SOKKUMAN | `/admin sokkuman setup` `/admin sokkuman panel` `/admin sokkuman status_board` `/admin sokkuman registered_list` `/admin sokkuman cleanup` |
+| 陣取り戦 | `/admin territory setup` `/admin territory register_panel` `/admin territory info_panel` `/admin territory battle_panel` `/admin territory draw` `/admin territory new_round` `/admin territory end` `/admin territory cleanup` |
+| メインキャラ | `/admin main_char panel` |
+| 記事投稿 | `/admin article panel` `/admin article remove_panel` |
+| お便り | `/admin tegami panel` `/admin tegami check` `/admin tegami reply` `/admin tegami hide` `/admin tegami unhide` |
+| カレンダー | `/admin calendar setup` `/admin calendar panel` |
+| 天則 HOT TIME | `/admin hot_time setup` `/admin hot_time panel` `/admin hot_time post` `/admin hot_time stop` |
+| カードBAN10先 | `/admin cardban panel` `/admin cardban import` `/admin cardban export` `/admin cardban preban` `/admin cardban config` |
+| その他 | `/admin thread_index setup` `/admin thread_index remove` `/admin pizza panel` |
 
 ---
 

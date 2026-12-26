@@ -5,6 +5,7 @@ from typing import Optional
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 import config
 import database.db_manager as db
@@ -512,10 +513,17 @@ class CalendarManagePanelView(discord.ui.View):
 
 
 class CalendarCog(commands.Cog):
+    calendar_group = app_commands.Group(name="calendar", description="大会カレンダーのイベントを追加・編集・削除します", guild_only=True)
+    admin_calendar = admin_subgroup("calendar", "大会カレンダーの設置（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(CalendarManagePanelView())
 
     @commands.Cog.listener()
@@ -546,10 +554,8 @@ class CalendarCog(commands.Cog):
         view = CalendarView(record["display_year"], record["display_month"], guild_id)
         await msg.edit(embed=embed, view=view)
 
-    @app_commands.command(name="calendar_setup", description="カレンダーをチャンネルに設置します（管理者のみ）")
+    @admin_calendar.command(name="setup", description="カレンダーをチャンネルに設置します（管理者のみ）")
     @app_commands.describe(channel="設置するチャンネル（省略時は現在のチャンネル）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def calendar_setup(
         self,
         interaction: discord.Interaction,
@@ -576,9 +582,7 @@ class CalendarCog(commands.Cog):
             f"✅ カレンダーを {target.mention} に設置しました！", ephemeral=True
         )
 
-    @app_commands.command(name="setup_event_panel", description="イベント追加・削除パネルをこのチャンネルに設置します（管理者用）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_calendar.command(name="panel", description="イベント追加・削除パネルをこのチャンネルに設置します（管理者用）")
     async def setup_event_panel(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="📅 イベント管理",
@@ -596,7 +600,7 @@ class CalendarCog(commands.Cog):
         view = CalendarManagePanelView()
         await interaction.response.send_message(embed=embed, view=view)
 
-    @app_commands.command(name="add_event", description="カレンダーにイベントを追加します")
+    @calendar_group.command(name="add", description="カレンダーにイベントを追加します")
     @app_commands.describe(
         date="日付（例: 2026-06-15 または 2026/06/15）",
         name="大会名",
@@ -678,7 +682,7 @@ class CalendarCog(commands.Cog):
                 choices.append(app_commands.Choice(name=label[:100], value=e["event_id"]))
         return choices[:25]
 
-    @app_commands.command(name="edit_event", description="カレンダーのイベントを編集します（指定した項目だけ変更）")
+    @calendar_group.command(name="edit", description="カレンダーのイベントを編集します（指定した項目だけ変更）")
     @app_commands.describe(
         event_id="編集するイベント（一覧から選択）",
         date="日付（例: 2026-06-15 または 2026/06/15）省略可",
@@ -769,7 +773,7 @@ class CalendarCog(commands.Cog):
     ) -> list[app_commands.Choice[int]]:
         return await self._event_choices(interaction, current)
 
-    @app_commands.command(name="remove_event", description="カレンダーからイベントを削除します")
+    @calendar_group.command(name="remove", description="カレンダーからイベントを削除します")
     @app_commands.describe(event_id="削除するイベント（一覧から選択）")
     async def remove_event(self, interaction: discord.Interaction, event_id: int):
         if not _can_edit_calendar(interaction):

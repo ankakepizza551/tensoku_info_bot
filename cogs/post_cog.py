@@ -67,7 +67,7 @@ async def check_thread_permission(interaction: discord.Interaction) -> bool:
         return True
 
 # ─────────────────────────────────────────────
-#  /post  シンプル投稿モーダル
+#  /post article  シンプル投稿モーダル
 # ─────────────────────────────────────────────
 
 class PostModal(discord.ui.Modal, title="📝 投稿を作成"):
@@ -132,7 +132,7 @@ class PostModal(discord.ui.Modal, title="📝 投稿を作成"):
 
 
 # ─────────────────────────────────────────────
-#  /embed_builder  インタラクティブ Embed ビルダー
+#  /post embed  インタラクティブ Embed ビルダー
 # ─────────────────────────────────────────────
 
 class EmbedBuilderView(discord.ui.View):
@@ -412,7 +412,7 @@ class ColorSelect(discord.ui.Select):
 
 
 # ─────────────────────────────────────────────
-#  /forum_post  フォーラムチャンネル新規スレッド作成
+#  /post forum  フォーラムチャンネル新規スレッド作成
 # ─────────────────────────────────────────────
 
 class ForumPostModal(discord.ui.Modal, title="📋 フォーラム投稿を作成"):
@@ -522,12 +522,14 @@ class ForumPostModal(discord.ui.Modal, title="📋 フォーラム投稿を作�
 # ─────────────────────────────────────────────
 
 class PostCog(commands.Cog):
+    post_group = app_commands.Group(name="post", description="記事風の投稿・Embed作成", guild_only=True)
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    # ── /post ───────────────────────────────────
+    # ── /post article ───────────────────────────────────
 
-    @app_commands.command(name="post", description="モーダルを開いて記事風の投稿を作成します")
+    @post_group.command(name="article", description="モーダルを開いて記事風の投稿を作成します")
     @app_commands.describe(color="投稿の色テーマ（省略可、デフォルト: ブルー）")
     @app_commands.choices(color=[
         app_commands.Choice(name="🔵 ブルー",   value="52,152,219"),
@@ -547,16 +549,16 @@ class PostCog(commands.Cog):
             r, g, b = map(int, color.split(","))
             await interaction.response.send_modal(PostModal(color=discord.Color.from_rgb(r, g, b)))
         except Exception as e:
-            logger.error(f"/post エラー: {e}", exc_info=True)
+            logger.error(f"/post article エラー: {e}", exc_info=True)
             if not interaction.response.is_done():
                 await interaction.response.send_message(
                     "❌ コマンドの実行中にエラーが発生しました。", ephemeral=True
                 )
 
-    # ── /forum_post ─────────────────────────────
+    # ── /post forum ─────────────────────────────
 
-    @app_commands.command(
-        name="forum_post",
+    @post_group.command(
+        name="forum",
         description="フォーラムチャンネルに新規スレッド（最初の投稿）を作成します",
     )
     @app_commands.describe(
@@ -591,16 +593,16 @@ class PostCog(commands.Cog):
                 ForumPostModal(channel=channel, color=discord.Color.from_rgb(r, g, b))
             )
         except Exception as e:
-            logger.error(f"/forum_post エラー: {e}", exc_info=True)
+            logger.error(f"/post forum エラー: {e}", exc_info=True)
             if not interaction.response.is_done():
                 await interaction.response.send_message(
                     "❌ コマンドの実行中にエラーが発生しました。", ephemeral=True
                 )
 
-    # ── /embed_builder ──────────────────────────
+    # ── /post embed ──────────────────────────
 
-    @app_commands.command(
-        name="embed_builder",
+    @post_group.command(
+        name="embed",
         description="ボタン操作でステップ式に Embed 投稿を組み立てるビルダーを開きます",
     )
     async def embed_builder(self, interaction: discord.Interaction):
@@ -611,22 +613,22 @@ class PostCog(commands.Cog):
             preview = view.build_embed(is_preview=True)
             await interaction.response.send_message(embed=preview, view=view)
         except Exception as e:
-            logger.error(f"/embed_builder エラー: {e}", exc_info=True)
+            logger.error(f"/post embed エラー: {e}", exc_info=True)
             if not interaction.response.is_done():
                 await interaction.response.send_message(
                     "❌ コマンドの実行中にエラーが発生しました。", ephemeral=True
                 )
 
-    # ── /format_help ────────────────────────────
+    # ── /post format_help ────────────────────────────
 
-    @app_commands.command(
+    @post_group.command(
         name="format_help",
         description="Discord で使える文字装飾・書式の一覧を表示します（自分にだけ見えます）",
     )
     async def format_help(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="✍️ Discord 文字装飾チートシート",
-            description="メッセージや `/post` の本文欄で使える書式まとめです。",
+            description="メッセージや `/post article` の本文欄で使える書式まとめです。",
             color=discord.Color.from_rgb(149, 117, 205),
         )
         embed.add_field(
@@ -678,7 +680,7 @@ class PostCog(commands.Cog):
             name="画像埋め込みのコツ",
             value=(
                 "• 画像URLをそのまま貼り付け → 自動埋め込み\n"
-                "• `/post` の「画像URL」欄に入力\n"
+                "• `/post article` の「画像URL」欄に入力\n"
                 "• ファイルを直接添付でも埋め込み\n"
                 "• GIF/WebP/PNG/JPG/JPEG 対応"
             ),
@@ -694,7 +696,7 @@ class PostCog(commands.Cog):
             ),
             inline=False,
         )
-        embed.set_footer(text="💡 /post や /embed_builder を使うとより簡単に綺麗な投稿が作れます！")
+        embed.set_footer(text="💡 /post article や /post embed を使うとより簡単に綺麗な投稿が作れます！")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
 

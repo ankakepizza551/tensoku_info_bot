@@ -4,6 +4,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 from cogs.report_cog import CHARACTERS
@@ -783,10 +784,16 @@ class RecruitForumPanelView(discord.ui.View):
 # ─────────────────────────────────────────────
 
 class ForumRecruitCog(commands.Cog):
+    admin_recruit = admin_subgroup("recruit", "対戦募集パネル（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         """起動時に保存済みViewを再登録してボタンを復元する"""
         # 募集パネル（入口ボタン）の復元
         panels = await db_manager.get_recruit_panels()
@@ -833,10 +840,10 @@ class ForumRecruitCog(commands.Cog):
         defaults = await db_manager.get_recruit_defaults(interaction.user.id)
         await interaction.response.send_modal(RecruitProfileModal(defaults))
 
-    # ── /setup_recruit_panel ─────────────────────
+    # ── /admin recruit panel ─────────────────────
 
-    @app_commands.command(
-        name="setup_recruit_panel",
+    @admin_recruit.command(
+        name="panel",
         description="対戦募集ボタンのパネルをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(
@@ -844,8 +851,6 @@ class ForumRecruitCog(commands.Cog):
         notify_channel="新規募集時にメンションを送る通知チャンネル（省略可）",
         mention_role="通知時にメンションするロール（省略可）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_recruit_panel(
         self,
         interaction: discord.Interaction,
@@ -889,15 +894,13 @@ class ForumRecruitCog(commands.Cog):
             f"notify={notify_channel_id} role={mention_role_id}"
         )
 
-    # ── /remove_recruit_panel ────────────────────
+    # ── /admin recruit remove_panel ────────────────────
 
-    @app_commands.command(
-        name="remove_recruit_panel",
+    @admin_recruit.command(
+        name="remove_panel",
         description="対戦募集パネルを削除します（管理者用）",
     )
     @app_commands.describe(message_id="削除するパネルのメッセージID")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def remove_recruit_panel(
         self,
         interaction: discord.Interaction,

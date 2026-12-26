@@ -4,6 +4,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 from rating_ranks import get_rank, get_rank_info
@@ -67,7 +68,7 @@ async def _build_rating_stats_embed(member: discord.Member) -> discord.Embed:
     if profile is None:
         embed.add_field(
             name="プロフィール",
-            value="未登録です。`/rating_register` から登録できます。",
+            value="未登録です。`/rating register` から登録できます。",
             inline=False,
         )
         return embed
@@ -206,7 +207,7 @@ async def _notify_queue_start(
     try:
         await channel.send(
             f"{mention}{hot_tag}⚔️ {user.mention} が有頂天の塔で対戦相手を募集中です！\n"
-            "`/rating_queue_join` で参加すると自動でマッチングされます。"
+            "`/rating join` で参加すると自動でマッチングされます。"
         )
     except discord.HTTPException as e:
         logger.warning(f"rating_queue_start 通知失敗: {e}")
@@ -610,7 +611,7 @@ class RatingDiffSelect(discord.ui.Select):
         updated = await db_manager.save_rating_max_diff(interaction.user.id, chosen)
         if not updated:
             await interaction.response.send_message(
-                "❌ 先に `/rating_register` でプロフィールを登録してください。", ephemeral=True
+                "❌ 先に `/rating register` でプロフィールを登録してください。", ephemeral=True
             )
             return
         await interaction.response.send_message(
@@ -698,7 +699,7 @@ class RatingRegisterModal(discord.ui.Modal):
         embed = discord.Embed(
             title="✅ プロフィールを登録しました",
             description="この内容で有頂天の塔の対戦に参加できます。\n"
-                        "変更したい場合は再度 `/rating_register` を実行してください。",
+                        "変更したい場合は再度 `/rating register` を実行してください。",
             color=discord.Color.from_rgb(46, 204, 113),
         )
         embed.add_field(name="1戦目のキャラ", value=char, inline=True)
@@ -799,7 +800,7 @@ class RatingPanelView(discord.ui.View):
         profile = await db_manager.get_rating_profile(interaction.user.id)
         if profile is None:
             await interaction.response.send_message(
-                "❌ 先に `/rating_register` でプロフィールを登録してください。", ephemeral=True
+                "❌ 先に `/rating register` でプロフィールを登録してください。", ephemeral=True
             )
             return
         current = profile.get("max_rating_diff") or DEFAULT_MAX_DIFF
@@ -815,10 +816,17 @@ class RatingPanelView(discord.ui.View):
 # ─────────────────────────────────────────────
 
 class RatingRoomCog(commands.Cog):
+    rating_group = app_commands.Group(name="rating", description="有頂天の塔（レーティング対戦）", guild_only=True)
+    admin_rating = admin_subgroup("rating", "有頂天の塔の設定（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         threads = await db_manager.get_all_rating_threads()
         restored = 0
         for t in threads:
@@ -853,20 +861,20 @@ class RatingRoomCog(commands.Cog):
         # 常設操作パネル（固定custom_idのため、メッセージ単位の紐付けなしでグローバル登録できる）
         self.bot.add_view(RatingPanelView(self))
 
-    # ── /rating_register ─────────────────────────
+    # ── /rating register ─────────────────────────
 
-    @app_commands.command(
-        name="rating_register",
+    @rating_group.command(
+        name="register",
         description="有頂天の塔用のプロフィール（1戦目のキャラ・接続情報など）を登録/変更します",
     )
     async def rating_register(self, interaction: discord.Interaction):
         existing = await db_manager.get_rating_profile(interaction.user.id)
         await interaction.response.send_modal(RatingRegisterModal(existing))
 
-    # ── /rating_stats ─────────────────────────────
+    # ── /rating stats ─────────────────────────────
 
-    @app_commands.command(
-        name="rating_stats",
+    @rating_group.command(
+        name="stats",
         description="有頂天の塔のスタッツ（レート・ランク・プロフィール・戦績）を表示します",
     )
     @app_commands.describe(user="表示したいユーザーを選択してください（指定しない場合は自分）")
@@ -875,10 +883,10 @@ class RatingRoomCog(commands.Cog):
         embed = await _build_rating_stats_embed(target)
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    # ── /rating_queue_join ───────────────────────
+    # ── /rating join ───────────────────────
 
-    @app_commands.command(
-        name="rating_queue_join",
+    @rating_group.command(
+        name="join",
         description="有頂天の塔のマッチングキューに参加します（お互いの希望レート差の範囲内で自動マッチング）",
     )
     async def rating_queue_join(self, interaction: discord.Interaction):
@@ -899,14 +907,14 @@ class RatingRoomCog(commands.Cog):
         profile = await db_manager.get_rating_profile(interaction.user.id)
         if profile is None:
             await interaction.followup.send(
-                "❌ 先に `/rating_register` でプロフィールを登録してください。", ephemeral=True
+                "❌ 先に `/rating register` でプロフィールを登録してください。", ephemeral=True
             )
             return
 
         settings = await db_manager.get_rating_settings(interaction.guild_id)
         if settings is None:
             await interaction.followup.send(
-                "❌ このサーバーでは有頂天の塔が未設定です。管理者に `/setup_rating_room` の実行を依頼してください。",
+                "❌ このサーバーでは有頂天の塔が未設定です。管理者に `/admin rating room` の実行を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -921,7 +929,7 @@ class RatingRoomCog(commands.Cog):
         queue = await db_manager.get_rating_queue(interaction.guild_id)
         if any(q["user_id"] == interaction.user.id for q in queue):
             await interaction.followup.send(
-                "⏳ すでにキューに参加しています。`/rating_queue_leave` でキャンセルできます。",
+                "⏳ すでにキューに参加しています。`/rating leave` でキャンセルできます。",
                 ephemeral=True,
             )
             return
@@ -964,7 +972,7 @@ class RatingRoomCog(commands.Cog):
         if not isinstance(match_channel, discord.TextChannel):
             await db_manager.join_rating_queue(interaction.user.id, interaction.guild_id)
             await interaction.followup.send(
-                "❌ 投稿先のチャンネルが見つかりません。管理者に `/setup_rating_room` の再設定を依頼してください。",
+                "❌ 投稿先のチャンネルが見つかりません。管理者に `/admin rating room` の再設定を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -1052,10 +1060,10 @@ class RatingRoomCog(commands.Cog):
             logger.error(f"rating_queue_join エラー: {e}")
             await interaction.followup.send(f"❌ マッチ作成中にエラーが発生しました: {e}", ephemeral=True)
 
-    # ── /rating_queue_leave ──────────────────────
+    # ── /rating leave ──────────────────────
 
-    @app_commands.command(
-        name="rating_queue_leave",
+    @rating_group.command(
+        name="leave",
         description="有頂天の塔のマッチングキューから抜けます",
     )
     async def rating_queue_leave(self, interaction: discord.Interaction):
@@ -1069,10 +1077,10 @@ class RatingRoomCog(commands.Cog):
         else:
             await interaction.response.send_message("❌ キューに参加していません。", ephemeral=True)
 
-    # ── /rating_queue_status ─────────────────────
+    # ── /rating status ─────────────────────
 
-    @app_commands.command(
-        name="rating_queue_status",
+    @rating_group.command(
+        name="status",
         description="有頂天の塔のマッチングキューの状況を表示します",
     )
     async def rating_queue_status(self, interaction: discord.Interaction):
@@ -1097,10 +1105,10 @@ class RatingRoomCog(commands.Cog):
         embed.set_footer(text=f"現在の待機人数: {len(queue)}人")
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    # ── /setup_rating_room ───────────────────────
+    # ── /admin rating room ───────────────────────
 
-    @app_commands.command(
-        name="setup_rating_room",
+    @admin_rating.command(
+        name="room",
         description="有頂天の塔の対戦スレッド投稿先チャンネルを設定します（管理者用）",
     )
     @app_commands.describe(
@@ -1108,8 +1116,6 @@ class RatingRoomCog(commands.Cog):
         notify_channel="誰かが募集（キュー参加）を開始したときに告知するチャンネル（任意）",
         mention_role="募集告知の際にメンションするロール（任意）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_rating_room(
         self,
         interaction: discord.Interaction,
@@ -1144,15 +1150,13 @@ class RatingRoomCog(commands.Cog):
             f"setup_rating_room: guild={interaction.guild_id} match_channel={match_channel.id}"
         )
 
-    # ── /setup_rating_queue_board ────────────────
+    # ── /admin rating queue_board ────────────────
 
-    @app_commands.command(
-        name="setup_rating_queue_board",
+    @admin_rating.command(
+        name="queue_board",
         description="現在の待機人数を常時表示するボードをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(channel="待機状況ボードを設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_rating_queue_board(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -1177,15 +1181,13 @@ class RatingRoomCog(commands.Cog):
             f"setup_rating_queue_board: guild={interaction.guild_id} channel={channel.id} message={board_msg.id}"
         )
 
-    # ── /setup_rating_panel ───────────────────────
+    # ── /admin rating panel ───────────────────────
 
-    @app_commands.command(
-        name="setup_rating_panel",
+    @admin_rating.command(
+        name="panel",
         description="登録・キュー参加・キュー離脱・状況確認をボタンで行える操作パネルをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(channel="操作パネルを設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_rating_panel(
         self,
         interaction: discord.Interaction,
@@ -1207,14 +1209,12 @@ class RatingRoomCog(commands.Cog):
         )
         logger.info(f"setup_rating_panel: guild={interaction.guild_id} channel={channel.id}")
 
-    # ── /setup_rank_roles ─────────────────────────
+    # ── /admin rating rank_roles ─────────────────────────
 
-    @app_commands.command(
-        name="setup_rank_roles",
+    @admin_rating.command(
+        name="rank_roles",
         description="レーティングのランクロール（天人/妖怪/人間 全9段階）を作成し、既存メンバーに付与します（管理者用）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_rank_roles(self, interaction: discord.Interaction):
         await interaction.response.defer(ephemeral=True)
 

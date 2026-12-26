@@ -1,6 +1,7 @@
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 from database import db_manager
 from cogs.report_cog import CHARACTERS
 
@@ -111,7 +112,7 @@ async def _build_list_response(records: list) -> tuple[discord.Embed, discord.ui
     if not records:
         embed = discord.Embed(
             title="🎮 メインキャラクター分布",
-            description="まだ誰も登録していません。`/main_char` で登録してみましょう！",
+            description="まだ誰も登録していません。`/main_char set` で登録してみましょう！",
             color=_DISTRIBUTION_COLOR
         )
         return embed, None
@@ -169,15 +170,24 @@ class MainCharPanelView(discord.ui.View):
 
 
 class MainCharCog(commands.Cog):
+    main_char_group = app_commands.Group(name="main_char", description="メインキャラの登録・分布", guild_only=True)
+    admin_main_char = admin_subgroup("main_char", "メインキャラのパネル設置（管理者用）")
+
     def __init__(self, bot):
         self.bot = bot
+
+    async def cog_load(self):
+        attach_admin_subgroups(self)
+
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
 
     @commands.Cog.listener()
     async def on_ready(self):
         """Bot起動・再接続時に常設パネルのViewを再登録する"""
         self.bot.add_view(MainCharPanelView())
 
-    @app_commands.command(name="main_char", description="あなたの普段のメインキャラクターを登録・変更します")
+    @main_char_group.command(name="set", description="あなたの普段のメインキャラクターを登録・変更します")
     async def main_char(self, interaction: discord.Interaction):
         await interaction.response.send_message(
             "登録するメインキャラクターを選んでください。",
@@ -185,15 +195,15 @@ class MainCharCog(commands.Cog):
             ephemeral=True
         )
 
-    @app_commands.command(name="main_char_list", description="サーバー内のメインキャラクター分布と一覧を表示します")
+    @main_char_group.command(name="list", description="サーバー内のメインキャラクター分布と一覧を表示します")
     async def main_char_list(self, interaction: discord.Interaction):
         await interaction.response.defer()
         records = await db_manager.get_all_main_characters()
         embed, view = await _build_list_response(records)
         await interaction.followup.send(embed=embed, view=view)
 
-    @app_commands.command(
-        name="main_char_panel",
+    @admin_main_char.command(
+        name="panel",
         description="メインキャラ登録・分布表示を行える常設パネルを設置します（サーバー管理者のみ）",
     )
     @app_commands.describe(channel="設置するチャンネル（省略時は現在のチャンネル）")

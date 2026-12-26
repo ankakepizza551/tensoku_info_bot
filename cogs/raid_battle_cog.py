@@ -3,6 +3,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 
@@ -197,10 +198,16 @@ class RaidPanelView(discord.ui.View):
 class RaidBattleCog(commands.Cog):
     """初級者vs上級者イベント「SOKKUMAN」用のカテゴリ・ロール・チャンネルの一括セットアップと登録/対応状況管理"""
 
+    admin_sokkuman = admin_subgroup("sokkuman", "初級者vs上級者イベント「SOKKUMAN」の運営（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_unload(self):
+        detach_admin_subgroups(self)
+
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(RaidPanelView(self))
 
     # ── 登録処理 ──────────────────────────────────
@@ -213,7 +220,7 @@ class RaidBattleCog(commands.Cog):
         settings = await db_manager.get_raid_battle_settings(guild.id)
         if not settings or not settings.get("beginner_role_id") or not settings.get("advanced_role_id"):
             await interaction.followup.send(
-                "❌ このサーバーではSOKKUMANが未設定です。管理者に `/setup_sokkuman` の実行を依頼してください。",
+                "❌ このサーバーではSOKKUMANが未設定です。管理者に `/admin sokkuman setup` の実行を依頼してください。",
                 ephemeral=True,
             )
             return
@@ -318,15 +325,13 @@ class RaidBattleCog(commands.Cog):
         await db_manager.save_raid_battle_settings(guild.id, **{key: channel.id})
         return channel, is_new
 
-    # ── /setup_sokkuman ───────────────────────
+    # ── /admin sokkuman setup ───────────────────────
 
-    @app_commands.command(
-        name="setup_sokkuman",
+    @admin_sokkuman.command(
+        name="setup",
         description="初級者vs上級者イベント「SOKKUMAN」用のカテゴリ・ロール・チャンネルを一括で作成します（管理者用）",
     )
     @app_commands.describe(category="使用するカテゴリ（省略時は新規作成）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_sokkuman(
         self, interaction: discord.Interaction, category: discord.CategoryChannel | None = None
     ):
@@ -438,15 +443,13 @@ class RaidBattleCog(commands.Cog):
         await interaction.followup.send(embed=summary, ephemeral=True)
         logger.info(f"setup_sokkuman: guild={guild.id} category={category.id}")
 
-    # ── /setup_sokkuman_panel ─────────────────────────
+    # ── /admin sokkuman panel ─────────────────────────
 
-    @app_commands.command(
-        name="setup_sokkuman_panel",
+    @admin_sokkuman.command(
+        name="panel",
         description="SOKKUMANの登録・対応状況切り替えパネルをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(channel="設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_sokkuman_panel(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -472,15 +475,13 @@ class RaidBattleCog(commands.Cog):
         )
         logger.info(f"setup_sokkuman_panel: guild={interaction.guild_id} channel={channel.id}")
 
-    # ── /setup_sokkuman_status_board ─────────────────
+    # ── /admin sokkuman status_board ─────────────────
 
-    @app_commands.command(
-        name="setup_sokkuman_status_board",
+    @admin_sokkuman.command(
+        name="status_board",
         description="上級者の対応状況を常時表示するボードをこのチャンネルに設置します（管理者用）",
     )
     @app_commands.describe(channel="設置するチャンネル（スレッドも指定可）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def setup_sokkuman_status_board(
         self, interaction: discord.Interaction, channel: discord.TextChannel | discord.Thread
     ):
@@ -489,7 +490,7 @@ class RaidBattleCog(commands.Cog):
         advanced_role = await _resolve_role(guild, settings.get("advanced_role_id")) if settings else None
         if advanced_role is None:
             await interaction.response.send_message(
-                "❌ 上級者ロールが未設定です。先に `/setup_sokkuman` を実行してください。", ephemeral=True
+                "❌ 上級者ロールが未設定です。先に `/admin sokkuman setup` を実行してください。", ephemeral=True
             )
             return
 
@@ -510,14 +511,12 @@ class RaidBattleCog(commands.Cog):
         )
         logger.info(f"setup_sokkuman_status_board: guild={guild.id} channel={channel.id} message={board_msg.id}")
 
-    # ── /sokkuman_registered_list ─────────────────────
+    # ── /admin sokkuman registered_list ─────────────────────
 
-    @app_commands.command(
-        name="sokkuman_registered_list",
+    @admin_sokkuman.command(
+        name="registered_list",
         description="現在登録されている初級者/上級者の一覧をコピペ用テキストで出力します（管理者用）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def sokkuman_registered_list(self, interaction: discord.Interaction):
         guild = interaction.guild
         settings = await db_manager.get_raid_battle_settings(guild.id)
@@ -610,19 +609,17 @@ class RaidBattleCog(commands.Cog):
         )
         if errors:
             embed.add_field(name="⚠️ 一部失敗", value="\n".join(errors)[:1024], inline=False)
-        embed.set_footer(text="次回は /setup_sokkuman で最初から作り直せます。")
+        embed.set_footer(text="次回は /admin sokkuman setup で最初から作り直せます。")
 
         logger.info(
             f"sokkuman_cleanup: guild={guild.id} channels={deleted_channels} roles={deleted_roles} errors={len(errors)}"
         )
         return embed
 
-    @app_commands.command(
-        name="sokkuman_cleanup",
+    @admin_sokkuman.command(
+        name="cleanup",
         description="SOKKUMAN終了後のお片付け（カテゴリ・チャンネル・ロールの削除+データリセット）を行います（管理者用）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def sokkuman_cleanup(self, interaction: discord.Interaction):
         guild = interaction.guild
         settings = await db_manager.get_raid_battle_settings(guild.id) or {}
@@ -654,7 +651,7 @@ class RaidBattleCog(commands.Cog):
             description=(
                 "以下のカテゴリ・チャンネル・ロールをすべて削除し、登録・対応状況データをリセットします。\n"
                 "**この操作は取り消せません。**\n\n"
-                "登録者リストが必要な場合は、先に `/sokkuman_registered_list` で出力しておいてください。"
+                "登録者リストが必要な場合は、先に `/admin sokkuman registered_list` で出力しておいてください。"
             ),
             color=discord.Color.from_rgb(230, 126, 34),
         )

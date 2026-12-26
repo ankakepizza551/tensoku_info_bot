@@ -4,6 +4,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 
@@ -74,6 +75,8 @@ class MvpPanelView(discord.ui.View):
 
 
 class MvpCog(commands.Cog):
+    admin_mvp = admin_subgroup("mvp", "月間MVPの設定（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
@@ -83,10 +86,12 @@ class MvpCog(commands.Cog):
         self.bot.add_view(MvpPanelView())
 
     async def cog_load(self):
+        attach_admin_subgroups(self)
         if not self._post_monthly_mvp.is_running():
             self._post_monthly_mvp.start()
 
     async def cog_unload(self):
+        detach_admin_subgroups(self)
         self._post_monthly_mvp.cancel()
 
     @tasks.loop(minutes=10)
@@ -133,13 +138,11 @@ class MvpCog(commands.Cog):
         mvp = await db_manager.get_monthly_mvp(month)
         await interaction.followup.send(embed=build_mvp_embed(mvp))
 
-    @app_commands.command(
-        name="mvp_setup",
+    @admin_mvp.command(
+        name="setup",
         description="月間MVPを毎月1日に自動投稿するチャンネルを設定します（管理者のみ）",
     )
     @app_commands.describe(channel="投稿先のチャンネル")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def mvp_setup(self, interaction: discord.Interaction, channel: discord.TextChannel):
         # 設定した時点で前月分は投稿済み扱いにし、次の月初から自動投稿する
         prev = _previous_month(datetime.datetime.now(JST))
@@ -149,12 +152,10 @@ class MvpCog(commands.Cog):
         )
         logger.info(f"mvp_setup: guild={interaction.guild_id} channel={channel.id}")
 
-    @app_commands.command(
-        name="mvp_panel",
+    @admin_mvp.command(
+        name="panel",
         description="月間MVPの確認ボタンのパネルをこのチャンネルに設置します（管理者のみ）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def mvp_panel(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="🌟 月間MVP",

@@ -22,6 +22,8 @@ def _parse_datetime(text: str) -> datetime.datetime | None:
 
 
 class EventReminderCog(commands.Cog):
+    reminder_group = app_commands.Group(name="reminder", description="スレッドのイベントリマインダー", guild_only=True)
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
@@ -86,10 +88,10 @@ class EventReminderCog(commands.Cog):
     async def _before_check_due_reminders(self):
         await self.bot.wait_until_ready()
 
-    # ── /set_reminder ────────────────────────────
+    # ── /reminder set ────────────────────────────
 
-    @app_commands.command(
-        name="set_reminder",
+    @reminder_group.command(
+        name="set",
         description="このスレッドにイベントのリマインダーを登録します（1スレッドに複数件登録可）",
     )
     @app_commands.describe(
@@ -152,10 +154,10 @@ class EventReminderCog(commands.Cog):
             f"set_reminder: thread={interaction.channel.id} reminder_id={reminder_id} fire_at={fire_at}"
         )
 
-    # ── /list_reminders ───────────────────────────
+    # ── /reminder list ───────────────────────────
 
-    @app_commands.command(
-        name="list_reminders",
+    @reminder_group.command(
+        name="list",
         description="このスレッドに登録されている未通知のリマインダー一覧を表示します",
     )
     async def list_reminders(self, interaction: discord.Interaction):
@@ -184,10 +186,10 @@ class EventReminderCog(commands.Cog):
         )
         await interaction.response.send_message(embed=embed, ephemeral=True)
 
-    # ── /cancel_reminder ──────────────────────────
+    # ── /reminder cancel ──────────────────────────
 
-    @app_commands.command(
-        name="cancel_reminder",
+    @reminder_group.command(
+        name="cancel",
         description="登録したリマインダーを削除します（登録者またはサーバー管理者のみ）",
     )
     @app_commands.describe(reminder_id="削除するリマインダー（一覧から選択）")

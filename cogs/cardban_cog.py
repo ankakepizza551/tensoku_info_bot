@@ -15,6 +15,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from cardban_cards import (
     CATEGORY_LABELS,
@@ -178,7 +179,7 @@ async def _build_panel_embed(guild: discord.Guild) -> discord.Embed:
             inline=False,
         )
     if sum(counts.values()) == 0:
-        embed.set_footer(text="⚠️ カード一覧が未登録です。管理者が /cardban_import で取り込んでください。")
+        embed.set_footer(text="⚠️ カード一覧が未登録です。管理者が /admin cardban import で取り込んでください。")
     else:
         embed.set_footer(
             text=f"登録カード: システム{counts['system']} / スキル{counts['skill']} / スペル{counts['spell']}"
@@ -468,10 +469,14 @@ class CancelConfirmView(discord.ui.View):
 class CardBanCog(commands.Cog):
     """カードBAN10先: エントリー・マッチング・対戦スレッド・BAN記録・日程調整"""
 
+    cardban_group = app_commands.Group(name="cardban", description="カードBAN10先のカード一覧・対戦状況", guild_only=True)
+    admin_cardban = admin_subgroup("cardban", "カードBAN10先の設定（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(CardBanPanelView(self))
         self.bot.add_view(AcceptView(self))
         self.bot.add_view(MatchControlView(self))
@@ -481,6 +486,7 @@ class CardBanCog(commands.Cog):
             self._remind_loop.start()
 
     async def cog_unload(self):
+        detach_admin_subgroups(self)
         self._remind_loop.cancel()
 
     # ── 共通 ──────────────────────────────────
@@ -536,7 +542,7 @@ class CardBanCog(commands.Cog):
     async def _handle_entry(self, interaction: discord.Interaction, character: str):
         if sum((await db_manager.count_cardban_cards()).values()) == 0:
             await interaction.response.edit_message(
-                content="❌ カード一覧がまだ登録されていません。管理者に `/cardban_import` を依頼してください。",
+                content="❌ カード一覧がまだ登録されていません。管理者に `/admin cardban import` を依頼してください。",
                 view=None,
             )
             return
@@ -996,9 +1002,7 @@ class CardBanCog(commands.Cog):
                 break
         return choices
 
-    @app_commands.command(name="setup_cardban_panel", description="カードBAN10先のパネルをこのチャンネルに設置します（管理者用）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_cardban.command(name="panel", description="カードBAN10先のパネルをこのチャンネルに設置します（管理者用）")
     async def setup_cardban_panel(self, interaction: discord.Interaction):
         if not isinstance(interaction.channel, discord.TextChannel):
             await interaction.response.send_message(
@@ -1014,15 +1018,13 @@ class CardBanCog(commands.Cog):
         )
         note = ""
         if sum((await db_manager.count_cardban_cards()).values()) == 0:
-            note = "\n⚠️ カード一覧がまだありません。`/cardban_import` で取り込んでください（ひな形は `/cardban_export`）。"
+            note = "\n⚠️ カード一覧がまだありません。`/admin cardban import` で取り込んでください（ひな形は `/admin cardban export`）。"
         await interaction.followup.send(
             "✅ パネルを設置しました。対戦スレッドはこのチャンネルに作られます。" + note, ephemeral=True
         )
 
-    @app_commands.command(name="cardban_import", description="カードBAN用のカード一覧をJSON/CSVファイルから取り込みます（管理者用・全件入れ替え）")
-    @app_commands.describe(file="カード一覧のファイル（.json または .csv）。形式は /cardban_export のひな形を参照")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_cardban.command(name="import", description="カードBAN用のカード一覧をJSON/CSVファイルから取り込みます（管理者用・全件入れ替え）")
+    @app_commands.describe(file="カード一覧のファイル（.json または .csv）。形式は /admin cardban export のひな形を参照")
     async def cardban_import(self, interaction: discord.Interaction, file: discord.Attachment):
         if file.size > MAX_IMPORT_BYTES:
             await interaction.response.send_message("❌ ファイルが大きすぎます（1MBまで）。", ephemeral=True)
@@ -1055,22 +1057,19 @@ class CardBanCog(commands.Cog):
         await self._refresh_panel(interaction.guild)
         logger.info(f"cardban_import: by={interaction.user.id} cards={len(cards)}")
 
-    @app_commands.command(name="cardban_export", description="登録中のカード一覧をJSONで出力します（未登録なら取り込み用のひな形）（管理者用）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_cardban.command(name="export", description="登録中のカード一覧をJSONで出力します（未登録なら取り込み用のひな形）（管理者用）")
     async def cardban_export(self, interaction: discord.Interaction):
         cards = await db_manager.get_cardban_cards()
         data = cards_to_json(cards, CHARACTERS).encode("utf-8")
         await interaction.response.send_message(
-            "現在のカード一覧です。編集して `/cardban_import` で取り込めます。" if cards
-            else "ひな形です。各キャラの skill / spell と system にカードを書いて `/cardban_import` で取り込んでください。",
+            "現在のカード一覧です。編集して `/admin cardban import` で取り込めます。" if cards
+            else "ひな形です。各キャラの skill / spell と system にカードを書いて `/admin cardban import` で取り込んでください。",
             file=discord.File(io.BytesIO(data), filename="cardban_cards.json"),
             ephemeral=True,
         )
 
-    @app_commands.command(name="cardban_cards", description="カードBANの対象になるカード一覧を表示します")
+    @cardban_group.command(name="cards", description="カードBANの対象になるカード一覧を表示します")
     @app_commands.describe(character="キャラ（省略するとシステムカード）")
-    @app_commands.guild_only()
     async def cardban_cards(self, interaction: discord.Interaction, character: str | None = None):
         if character is not None and character not in CHARACTERS:
             await interaction.response.send_message("❌ そのキャラは登録されていません。", ephemeral=True)
@@ -1104,10 +1103,8 @@ class CardBanCog(commands.Cog):
     async def _cardban_cards_character_ac(self, interaction: discord.Interaction, current: str):
         return await self._character_autocomplete(interaction, current)
 
-    @app_commands.command(name="cardban_preban", description="最初から使用不可にするカード（例: 銭）を追加・解除します（管理者用・次の対戦から反映）")
+    @admin_cardban.command(name="preban", description="最初から使用不可にするカード（例: 銭）を追加・解除します（管理者用・次の対戦から反映）")
     @app_commands.describe(card="追加・解除するカード（もう一度指定すると解除）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def cardban_preban(self, interaction: discord.Interaction, card: str):
         known = {c["card_key"]: c for c in await db_manager.get_cardban_cards()}
         settings = await db_manager.get_cardban_settings(interaction.guild.id)
@@ -1129,10 +1126,8 @@ class CardBanCog(commands.Cog):
     async def _cardban_preban_ac(self, interaction: discord.Interaction, current: str):
         return await self._card_autocomplete(interaction, current)
 
-    @app_commands.command(name="cardban_config", description="先取数と1戦あたりのBAN枚数を設定します（管理者用・次の対戦から反映）")
+    @admin_cardban.command(name="config", description="先取数と1戦あたりのBAN枚数を設定します（管理者用・次の対戦から反映）")
     @app_commands.describe(target_wins="何勝先取か（既定10）", bans_per_game="1戦ごとにBANする枚数（既定1）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def cardban_config(
         self,
         interaction: discord.Interaction,
@@ -1157,8 +1152,7 @@ class CardBanCog(commands.Cog):
         if fields:
             await self._refresh_panel(interaction.guild)
 
-    @app_commands.command(name="cardban_status", description="このスレッドのカードBAN対戦の状況（スコア・BAN済みカード）を表示します")
-    @app_commands.guild_only()
+    @cardban_group.command(name="status", description="このスレッドのカードBAN対戦の状況（スコア・BAN済みカード）を表示します")
     async def cardban_status(self, interaction: discord.Interaction):
         match = await db_manager.get_cardban_match_by_thread(interaction.channel_id)
         if match is None:

@@ -2,6 +2,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 import config
 from database.db_manager import (
@@ -28,7 +29,7 @@ def _build_letter_embed(
     embed.add_field(name="件名", value=title, inline=False)
     embed.add_field(name="内容", value=body, inline=False)
     if is_anonymous:
-        embed.set_footer(text="送信者：匿名　　/tegami_check で送信者を確認できます")
+        embed.set_footer(text="送信者：匿名　　/admin tegami check で送信者を確認できます")
     else:
         embed.set_footer(text=f"送信者：{sender_display or '不明'}")
     return embed
@@ -46,7 +47,7 @@ def _build_hidden_embed(letter_id: int) -> discord.Embed:
         description="🚫 このお便りは管理者により非表示にされました。",
         color=discord.Color.from_rgb(100, 100, 100),
     )
-    embed.set_footer(text="内容は /tegami_check で確認できます")
+    embed.set_footer(text="内容は /admin tegami check で確認できます")
     return embed
 
 
@@ -213,6 +214,22 @@ async def _reject_outside_guild(interaction: discord.Interaction) -> bool:
     return True
 
 
+async def _reject_non_admin(interaction: discord.Interaction) -> bool:
+    """/admin tegami の送信者確認・返信・非表示はサーバー管理者（administrator）だけに許す。
+
+    /admin グループの既定権限は「サーバー管理」なので、それより強い権限はここで確かめる。
+    """
+    if await _reject_outside_guild(interaction):
+        return True
+    perms = getattr(interaction.user, "guild_permissions", None)
+    if perms is not None and perms.administrator:
+        return False
+    await interaction.response.send_message(
+        "❌ このコマンドはサーバー管理者のみ実行できます。", ephemeral=True
+    )
+    return True
+
+
 @app_commands.context_menu(name="お便り返信を編集")
 @app_commands.default_permissions(administrator=True)
 @app_commands.guild_only()
@@ -273,14 +290,18 @@ class LetterPanelView(discord.ui.View):
 
 
 class LetterCog(commands.Cog):
+    admin_tegami = admin_subgroup("tegami", "お便りの管理（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
     async def cog_load(self):
+        attach_admin_subgroups(self)
         self.bot.add_view(LetterPanelView())
         self.bot.tree.add_command(edit_letter_reply)
 
     async def cog_unload(self):
+        detach_admin_subgroups(self)
         self.bot.tree.remove_command(
             edit_letter_reply.name, type=discord.AppCommandType.message
         )
@@ -290,9 +311,7 @@ class LetterCog(commands.Cog):
     async def tegami(self, interaction: discord.Interaction, anonymous: bool = True):
         await interaction.response.send_modal(LetterModal(anonymous=anonymous))
 
-    @app_commands.command(name="setup_letter_panel", description="お便りボタンをこのチャンネルに設置します（管理者用）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
+    @admin_tegami.command(name="panel", description="お便りボタンをこのチャンネルに設置します（管理者用）")
     async def setup_letter_panel(self, interaction: discord.Interaction):
         embed = discord.Embed(
             title="📨 お便り",
@@ -307,12 +326,10 @@ class LetterCog(commands.Cog):
         await interaction.response.send_message(embed=embed, view=view)
         logger.info(f"setup_letter_panel: channel={interaction.channel_id} by user={interaction.user.id}")
 
-    @app_commands.command(name="tegami_check", description="【管理者専用】お便りの送信者を確認します")
+    @admin_tegami.command(name="check", description="【管理者専用】お便りの送信者を確認します")
     @app_commands.describe(letter_id="確認したいお便りのNo.")
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.guild_only()
     async def tegami_check(self, interaction: discord.Interaction, letter_id: int):
-        if await _reject_outside_guild(interaction):
+        if await _reject_non_admin(interaction):
             return
         letter = await get_letter(letter_id)
         if letter is None:
@@ -357,14 +374,12 @@ class LetterCog(commands.Cog):
             f"tegami_check: admin={interaction.user.id} letter_id={letter_id} sender={letter['sender_id']}"
         )
 
-    @app_commands.command(name="tegami_reply", description="【管理者専用】お便りに返信を投稿します")
+    @admin_tegami.command(name="reply", description="【管理者専用】お便りに返信を投稿します")
     @app_commands.describe(
         letter_id="返信したいお便りのNo.",
         quote="元のお便りの内容を引用するか（既定：引用する）",
         channel="返信を投稿するチャンネル（未指定の場合は既定のお便り返信チャンネル）",
     )
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.guild_only()
     async def tegami_reply(
         self,
         interaction: discord.Interaction,
@@ -372,7 +387,7 @@ class LetterCog(commands.Cog):
         quote: bool = True,
         channel: discord.TextChannel = None,
     ):
-        if await _reject_outside_guild(interaction):
+        if await _reject_non_admin(interaction):
             return
         letter = await get_letter(letter_id)
         if letter is None:
@@ -397,12 +412,10 @@ class LetterCog(commands.Cog):
             ReplyModal(letter_id, letter, show_quote, target_channel)
         )
 
-    @app_commands.command(name="tegami_hide", description="【管理者専用】不適切なお便りを非表示にします")
+    @admin_tegami.command(name="hide", description="【管理者専用】不適切なお便りを非表示にします")
     @app_commands.describe(letter_id="非表示にしたいお便りのNo.")
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.guild_only()
     async def tegami_hide(self, interaction: discord.Interaction, letter_id: int):
-        if await _reject_outside_guild(interaction):
+        if await _reject_non_admin(interaction):
             return
         letter = await get_letter(letter_id)
         if letter is None:
@@ -429,12 +442,10 @@ class LetterCog(commands.Cog):
         )
         logger.info(f"tegami_hide: admin={interaction.user.id} letter_id={letter_id}")
 
-    @app_commands.command(name="tegami_unhide", description="【管理者専用】非表示にしたお便りを再表示します")
+    @admin_tegami.command(name="unhide", description="【管理者専用】非表示にしたお便りを再表示します")
     @app_commands.describe(letter_id="再表示したいお便りのNo.")
-    @app_commands.default_permissions(administrator=True)
-    @app_commands.guild_only()
     async def tegami_unhide(self, interaction: discord.Interaction, letter_id: int):
-        if await _reject_outside_guild(interaction):
+        if await _reject_non_admin(interaction):
             return
         letter = await get_letter(letter_id)
         if letter is None:

@@ -4,6 +4,7 @@ import logging
 import discord
 from discord import app_commands
 from discord.ext import commands, tasks
+from admin_group import admin_subgroup, attach_admin_subgroups, detach_admin_subgroups
 
 from database import db_manager
 
@@ -248,6 +249,8 @@ class HotTimeMorningView(HotTimeRoleView):
 
 
 class HotTimeCog(commands.Cog):
+    admin_hot_time = admin_subgroup("hot_time", "HOT TIMEのお知らせ設定（管理者用）")
+
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
@@ -258,10 +261,12 @@ class HotTimeCog(commands.Cog):
         self.bot.add_view(HotTimeMorningView())
 
     async def cog_load(self):
+        attach_admin_subgroups(self)
         if not self._post_hot_time.is_running():
             self._post_hot_time.start()
 
     async def cog_unload(self):
+        detach_admin_subgroups(self)
         self._post_hot_time.cancel()
 
     @tasks.loop(minutes=1)
@@ -349,13 +354,11 @@ class HotTimeCog(commands.Cog):
         await channel.send(embed=embed, **kwargs)
         return channel
 
-    @app_commands.command(
-        name="hot_time_setup",
+    @admin_hot_time.command(
+        name="setup",
         description="HOT TIME（毎週木曜21:00〜24:00）のお知らせを投稿するチャンネルを設定します（管理者のみ）",
     )
     @app_commands.describe(channel="お知らせの投稿先", role="お知らせでメンションする通知ロール（省略するとメンションしない）")
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def hot_time_setup(
         self, interaction: discord.Interaction, channel: discord.TextChannel, role: discord.Role | None = None
     ):
@@ -374,12 +377,10 @@ class HotTimeCog(commands.Cog):
         await self._refresh_rating_display(interaction.guild_id)
         logger.info(f"hot_time_setup: guild={interaction.guild_id} channel={channel.id} role={role.id if role else None}")
 
-    @app_commands.command(
-        name="hot_time_stop",
+    @admin_hot_time.command(
+        name="stop",
         description="HOT TIMEのお知らせの自動投稿を止めます（管理者のみ）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def hot_time_stop(self, interaction: discord.Interaction):
         deleted = await db_manager.delete_hot_time_settings(interaction.guild_id)
         if deleted:
@@ -390,17 +391,15 @@ class HotTimeCog(commands.Cog):
         await self._refresh_rating_display(interaction.guild_id)
         logger.info(f"hot_time_stop: guild={interaction.guild_id} deleted={deleted}")
 
-    @app_commands.command(
-        name="hot_time_panel",
+    @admin_hot_time.command(
+        name="panel",
         description="HOT TIMEの通知ロールを付け外しするパネルをこのチャンネルに設置します（管理者のみ）",
     )
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def hot_time_panel(self, interaction: discord.Interaction):
         setting = await db_manager.get_hot_time_setting(interaction.guild_id)
         if not setting or not setting["role_id"]:
             await interaction.response.send_message(
-                "❌ 先に `/hot_time_setup` で通知ロールを設定してください。", ephemeral=True
+                "❌ 先に `/admin hot_time setup` で通知ロールを設定してください。", ephemeral=True
             )
             return
         embed = discord.Embed(
@@ -415,8 +414,8 @@ class HotTimeCog(commands.Cog):
         await interaction.response.send_message("✅ パネルを設置しました。", ephemeral=True)
         logger.info(f"hot_time_panel: guild={interaction.guild_id} channel={interaction.channel_id}")
 
-    @app_commands.command(
-        name="hot_time_post",
+    @admin_hot_time.command(
+        name="post",
         description="HOT TIMEのお知らせを今すぐ投稿します。自動投稿とは別に出ます（管理者のみ）",
     )
     @app_commands.describe(kind="投稿するお知らせ")
@@ -425,13 +424,11 @@ class HotTimeCog(commands.Cog):
         app_commands.Choice(name="開始のお知らせ", value="start"),
         app_commands.Choice(name="結果のまとめ（開催中なら途中経過）", value="summary"),
     ])
-    @app_commands.default_permissions(manage_guild=True)
-    @app_commands.guild_only()
     async def hot_time_post(self, interaction: discord.Interaction, kind: app_commands.Choice[str]):
         setting = await db_manager.get_hot_time_setting(interaction.guild_id)
         if not setting:
             await interaction.response.send_message(
-                "❌ 先に `/hot_time_setup` で投稿先を設定してください。", ephemeral=True
+                "❌ 先に `/admin hot_time setup` で投稿先を設定してください。", ephemeral=True
             )
             return
         now = datetime.datetime.now(JST)
@@ -458,7 +455,7 @@ class HotTimeCog(commands.Cog):
         logger.info(f"hot_time_post: guild={interaction.guild_id} kind={kind.value} by user={interaction.user.id}")
 
     @app_commands.command(
-        name="hot_time_result",
+        name="hot_time",
         description="HOT TIMEの結果を表示します（開催中なら途中経過）",
     )
     async def hot_time_result(self, interaction: discord.Interaction):
